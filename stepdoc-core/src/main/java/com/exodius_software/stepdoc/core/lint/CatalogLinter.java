@@ -13,6 +13,7 @@ import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepParameter;
 import com.exodius_software.stepdoc.core.usage.StepUsage;
+import com.exodius_software.stepdoc.core.usage.StepUsage.StepUses;
 
 /** Checks a catalog, and how feature files use it, against a set of rules. Stateless. */
 public final class CatalogLinter {
@@ -49,6 +50,7 @@ public final class CatalogLinter {
             case UNUSED_STEP -> unusedSteps(usage);
             case UNDEFINED_STEP -> undefinedSteps(usage);
             case AMBIGUOUS_STEP -> ambiguousSteps(usage);
+            case DEPRECATED_STEP_USED -> deprecatedStepsUsed(usage);
             case SOURCE_PROBLEM -> sourceProblems(catalog, usage);
         };
     }
@@ -98,6 +100,19 @@ public final class CatalogLinter {
                 .map(step -> new Violation(LintRule.UNUSED_STEP, step.location(),
                         "Step " + quoted(step) + " is not used by any feature file"))
                 .toList();
+    }
+
+    /** One violation per feature file line, where the fix is made. */
+    private static List<Violation> deprecatedStepsUsed(StepUsage usage) {
+        List<Violation> violations = new ArrayList<>();
+        for (StepUses uses : usage.stepUses()) {
+            uses.step().deprecation().ifPresent(deprecation -> {
+                String reason = deprecation.reason().isEmpty() ? "" : ": " + deprecation.reason();
+                uses.locations().forEach(location -> violations.add(new Violation(LintRule.DEPRECATED_STEP_USED,
+                        location, "Uses step " + quoted(uses.step()) + ", which is deprecated" + reason)));
+            });
+        }
+        return violations;
     }
 
     private static List<Violation> undefinedSteps(StepUsage usage) {

@@ -130,7 +130,9 @@ Each recipe lists every place a change must touch. If you find one that is missi
 
 1. Add the constant to `LintRule`, with a Javadoc line saying what it reports.
 2. The build now fails in `CatalogLinter.check`: implement the rule there as a small method.
-   A rule that needs the feature files takes its facts from `StepUsage`, never from the files.
+   A rule that needs the feature files takes its facts from `StepUsage`, never from the files,
+   and is added to `DocumentationChecker.RULES_READING_FEATURES` so that it is skipped with a
+   warning when they cannot be read.
 3. Test it in `CatalogLinterTest`, and update the test that lists the valid rule ids.
 4. Document it: rule tables in `docs/user-guide.md` and `README.md`, Javadoc of `rules` in `CheckMojo`.
 
