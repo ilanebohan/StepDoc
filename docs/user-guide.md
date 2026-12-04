@@ -145,6 +145,30 @@ public class CartSteps implements En {
 - The class must implement the interface **itself**. Steps of a class that only inherits it
   from a parent class are not found.
 - Example values need `@StepDoc`, so they are not available for these steps.
+### Deprecated steps
+
+Mark a step you want people to stop using as you would any Java method. The catalog shows it
+with a "Deprecated" badge, its reason and what the annotation says:
+
+```java
+/**
+ * Empties the cart.
+ *
+ * @deprecated use "the cart is reset" instead
+ */
+@Deprecated(since = "0.3", forRemoval = true)
+@Given("an empty cart")
+public void emptyCart() { ... }
+```
+
+- `@Deprecated` alone, or the Javadoc `@deprecated` tag alone, is enough. The tag gives the
+  reason; `since` and `forRemoval` of the annotation are shown when given.
+- `@Deprecated` on the class deprecates every step of the class. A step that is deprecated
+  itself shows its own reason.
+- A step written as a lambda can only be deprecated through its class.
+- `@Deprecated` is recognised by name: if your file imports another annotation called
+  `Deprecated`, it is ignored.
+
 ### What StepDoc recognises
 
 | In your code | In the catalog |
@@ -505,3 +529,4 @@ Configuration errors stop the build at once and say which setting is wrong, for 
   Then when imported by name, and not detected behind a `.*` import, until StepDoc is updated.
 - **Only Java sources** are read: step definitions written in Kotlin, Scala or Groovy are not
   supported.
+- **A step written as a lambda** can only be deprecated through `@Deprecated` on its class.

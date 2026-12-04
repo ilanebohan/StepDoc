@@ -1,6 +1,7 @@
 package com.exodius_software.stepdoc.core.render;
 
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalog;
+import static com.exodius_software.stepdoc.core.render.TestSteps.deprecated;
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalogWithProblem;
 import static com.exodius_software.stepdoc.core.render.TestSteps.dataTable;
 import static com.exodius_software.stepdoc.core.render.TestSteps.expressionParameter;
@@ -128,5 +129,20 @@ class JsonRendererTest {
                 .contains("\"usage\": { \"count\": 0, \"features\": [] }");
         assertThat(json.split("\"usage\"", -1)).hasSize(3);
         assertThat(renderer.render(catalog(used), RenderOptions.defaults())).doesNotContain("usage");
+    }
+
+    @Test
+    void addsTheDeprecationOfADeprecatedStepOnly() {
+        StepDefinition removed = deprecated(step(StepKind.GIVEN, "an empty cart", "Empties the cart.",
+                "shop.CartSteps", 3), "use <reset> instead", "0.3", true);
+        StepDefinition tagged = deprecated(step(StepKind.GIVEN, "a full cart", "shop.CartSteps", 4), "", "", false);
+
+        String json = renderer.render(catalog(removed, tagged, step(StepKind.WHEN, "I pay", "shop.CartSteps", 9)),
+                RenderOptions.defaults());
+
+        assertThat(json.replaceAll("\\s+", " "))
+                .contains("\"deprecated\": { \"reason\": \"use <reset> instead\", \"since\": \"0.3\", \"forRemoval\": true }")
+                .contains("\"deprecated\": { \"reason\": \"\", \"since\": \"\", \"forRemoval\": false }");
+        assertThat(json.split("\"deprecated\"", -1)).hasSize(3);
     }
 }

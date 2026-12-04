@@ -4,6 +4,7 @@ import static java.util.stream.Collectors.joining;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import com.github.javaparser.StaticJavaParser;
@@ -50,6 +51,17 @@ final class JavadocReader {
             return toMethodJavadoc(StaticJavaParser.parseJavadoc(block.getContent(), false));
         }
         return MethodJavadoc.NONE;
+    }
+
+    /**
+     * The text of the {@code @deprecated} tag, empty when there is no such tag; the text itself
+     * may be empty.
+     */
+    static Optional<String> deprecatedTag(Javadoc javadoc) {
+        return javadoc.getBlockTags().stream()
+                .filter(tag -> tag.getType() == JavadocBlockTag.Type.DEPRECATED)
+                .findFirst()
+                .map(tag -> plainText(tag.getContent()));
     }
 
     private static MethodJavadoc toMethodJavadoc(Javadoc javadoc) {

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ExpressionSyntax;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -59,6 +60,18 @@ final class CatalogLayout {
         List<FeatureUses> features = new ArrayList<>();
         linesByFile.forEach((file, lines) -> features.add(new FeatureUses(file, List.copyOf(lines))));
         return features;
+    }
+
+    /** {@code since 0.3, removal planned}: what the annotation says, empty when it says nothing. */
+    static String deprecationDetails(Deprecation deprecation) {
+        List<String> details = new ArrayList<>();
+        if (!deprecation.since().isEmpty()) {
+            details.add("since " + deprecation.since());
+        }
+        if (deprecation.forRemoval()) {
+            details.add("removal planned");
+        }
+        return String.join(", ", details);
     }
 
     /** The sentence under the summary when usage is shown, empty otherwise. */

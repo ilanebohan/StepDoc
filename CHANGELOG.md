@@ -18,6 +18,9 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
   background or a scenario outline. On by default (`showUsage`); the feature files are found
   with `featureDirectories`, as for `check`. Nothing is said about usage when the feature files
   cannot be read. In JSON, a step gains a `usage` field.
+- Deprecated steps are marked in every format, with their reason: `@Deprecated` or a Javadoc
+  `@deprecated` tag on the method, or `@Deprecated` on the class. `since` and `forRemoval` are
+  shown when given. In JSON, a deprecated step gains a `deprecated` field.
 
 ## [0.3.0] - 2026-12-04
 

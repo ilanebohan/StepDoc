@@ -2,6 +2,7 @@ package com.exodius_software.stepdoc.core.model;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A documented step: one step annotation on one method. A method carrying several
@@ -16,6 +17,7 @@ import java.util.Objects;
  * @param declaringClass fully qualified name of the class declaring the step
  * @param methodName     Java method name, empty for a step written as a lambda
  * @param location       position of the step annotation, or of the call declaring a lambda step
+ * @param deprecation    why the step should no longer be used, empty when it is not deprecated
  */
 public record StepDefinition(
         String keyword,
@@ -26,7 +28,8 @@ public record StepDefinition(
         List<StepParameter> parameters,
         String declaringClass,
         String methodName,
-        SourceLocation location) {
+        SourceLocation location,
+        Optional<Deprecation> deprecation) {
 
     public StepDefinition {
         Objects.requireNonNull(keyword, "keyword");
@@ -38,5 +41,14 @@ public record StepDefinition(
         Objects.requireNonNull(declaringClass, "declaringClass");
         Objects.requireNonNull(methodName, "methodName");
         Objects.requireNonNull(location, "location");
+        Objects.requireNonNull(deprecation, "deprecation");
+    }
+
+    /** A step that is not deprecated. */
+    public StepDefinition(String keyword, StepKind kind, String expression, ExpressionSyntax syntax,
+                          String description, List<StepParameter> parameters, String declaringClass,
+                          String methodName, SourceLocation location) {
+        this(keyword, kind, expression, syntax, description, parameters, declaringClass, methodName, location,
+                Optional.empty());
     }
 }

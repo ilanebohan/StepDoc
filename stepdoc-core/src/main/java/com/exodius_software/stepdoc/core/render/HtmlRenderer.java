@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -97,11 +98,13 @@ final class HtmlRenderer implements CatalogRenderer {
 
     private static void appendStep(StringBuilder html, StepDefinition step, StepUsage usage, boolean showsUsage,
                                    RenderOptions options, Map<String, ParameterTypeDefinition> types) {
-        html.append("<tr>")
+        html.append(step.deprecation().isPresent() ? "<tr class=\"deprecated\">" : "<tr>")
                 .append("<td><span class=\"keyword keyword-").append(step.kind().name().toLowerCase(Locale.ROOT))
                 .append("\">").append(escape(step.keyword())).append("</span></td>")
                 .append("<td><code class=\"expression\">").append(escape(step.expression())).append("</code></td>")
-                .append("<td>").append(paragraphs(step.description())).append("</td>")
+                .append("<td>");
+        step.deprecation().ifPresent(deprecation -> appendDeprecation(html, deprecation));
+        html.append(paragraphs(step.description())).append("</td>")
                 .append("<td>");
         if (!step.parameters().isEmpty()) {
             html.append("<ul class=\"parameters\">");
@@ -118,6 +121,19 @@ final class HtmlRenderer implements CatalogRenderer {
             html.append("<td class=\"source\">").append(escape(step.location().toString())).append("</td>");
         }
         html.append("</tr>\n");
+    }
+
+    /** The badge, then what the annotation and the {@code @deprecated} tag say. */
+    private static void appendDeprecation(StringBuilder html, Deprecation deprecation) {
+        html.append("<p class=\"deprecation\"><span class=\"badge-deprecated\">Deprecated</span>");
+        String details = CatalogLayout.deprecationDetails(deprecation);
+        if (!details.isEmpty()) {
+            html.append(" (").append(escape(details)).append(")");
+        }
+        if (!deprecation.reason().isEmpty()) {
+            html.append(" ").append(escape(deprecation.reason()).replace("\n\n", "<br>"));
+        }
+        html.append("</p>");
     }
 
     /** A grey {@code Not used}, or the count that opens on the feature files and their lines. */

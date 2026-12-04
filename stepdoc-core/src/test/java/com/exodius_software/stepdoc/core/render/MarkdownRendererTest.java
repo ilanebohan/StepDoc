@@ -1,6 +1,7 @@
 package com.exodius_software.stepdoc.core.render;
 
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalog;
+import static com.exodius_software.stepdoc.core.render.TestSteps.deprecated;
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalogWithProblem;
 import static com.exodius_software.stepdoc.core.render.TestSteps.expressionParameter;
 import static com.exodius_software.stepdoc.core.render.TestSteps.step;
@@ -140,5 +141,19 @@ class MarkdownRendererTest {
                 .contains("| `the cart is empty` |  |  | Not used |")
                 .contains("| `I add {int books` |  |  |  |");
         assertThat(renderer.render(catalog(used), RenderOptions.defaults())).doesNotContain("Used");
+    }
+
+    @Test
+    void marksADeprecatedStepWithWhatItsAnnotationSays() {
+        StepDefinition removed = deprecated(step(StepKind.GIVEN, "an empty cart", "Empties the cart.",
+                "shop.CartSteps", 3), "use <reset> instead", "0.3", true);
+        StepDefinition tagged = deprecated(step(StepKind.GIVEN, "a full cart", "shop.CartSteps", 4), "", "", false);
+
+        String markdown = renderer.render(catalog(removed, tagged), RenderOptions.defaults());
+
+        assertThat(markdown)
+                .contains("| `an empty cart` | **Deprecated** (since 0.3, removal planned): use &lt;reset&gt; instead<br>"
+                        + "Empties the cart. |")
+                .contains("| `a full cart` | **Deprecated** |");
     }
 }

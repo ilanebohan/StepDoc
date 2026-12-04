@@ -98,7 +98,8 @@ the format: grouping, ordering, section titles, parameter type labels. A rendere
 syntax and escaping. Two formats cannot disagree on content.
 
 **Empty string, never `null`.** Text fields of the model are never `null`; an empty string
-means "not available". Collections are immutable copies.
+means "not available". Collections are immutable copies. A whole optional part, such as the
+`Deprecation` of a step, is an `Optional`.
 
 **The compiler finds missing cases.** Switches on project enums (`LintRule`, `GroupBy`,
 `StepKind`, `StepParameter.Source`) are exhaustive and have no `default`, so adding a constant
@@ -153,8 +154,10 @@ Each recipe lists every place a change must touch. If you find one that is missi
 **Add information to the model**
 
 1. Add the field to the record, with its `@param` line and its null check in the compact constructor.
-2. Fill it in the parser, show it in **both** renderers, and decide whether the linter cares.
-3. Update the test builders (`TestSteps`, the helpers of `CatalogLinterTest`).
+2. Fill it in the parser, show it in **every** renderer (JSON included), and decide whether the linter cares.
+3. Update the test builders (`TestSteps`, the helpers of `CatalogLinterTest`). For a record used
+   outside core, a constructor without the new field keeps existing callers compiling, as
+   `StepDefinition` does for `deprecation`.
 
 **Change what the parser understands**
 

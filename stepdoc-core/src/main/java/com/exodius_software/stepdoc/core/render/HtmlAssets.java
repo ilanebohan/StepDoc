@@ -42,6 +42,10 @@ final class HtmlAssets {
             .parameters .name { font-weight: 600; }
             .examples, .matching { color: var(--muted); }
             .source { color: var(--muted); font-size: 13px; white-space: nowrap; }
+            .deprecated .expression { text-decoration: line-through; }
+            .deprecation { color: var(--muted); }
+            .badge-deprecated { display: inline-block; padding: 0 6px; border-radius: 10px; font-size: 12px;
+              font-weight: 600; color: #ffffff; background: var(--other); }
             .unused { color: var(--muted); font-style: italic; white-space: nowrap; }
             .usage summary { cursor: pointer; white-space: nowrap; }
             .usage ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
