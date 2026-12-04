@@ -56,7 +56,7 @@ your step definitions:
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
 </plugin>
 ```
 
@@ -67,7 +67,7 @@ sources, so it adds nothing to what you ship:
 <dependency>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-annotations</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -211,7 +211,7 @@ Set them in the plugin configuration, or on the command line with `-Dstepdoc.<se
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <configuration>
         <title>Bookshop steps</title>
         <formats>html</formats>
@@ -368,6 +368,10 @@ The page starts with a notice saying it is generated. Changes made by hand are l
 publication, but Confluence keeps them in the page history.
 
 ### Confluence Data Center
+
+> **Experimental.** Data Center support follows the documented REST API but has not yet been
+> tried on a real Data Center site. Try it with `dryRun`, then on a test space, and
+> [open an issue](https://github.com/ilanebohan/StepDoc/issues) if something goes wrong.
 
 For a Confluence hosted by your company, set `<type>data-center</type>` and sign in with a
 personal access token, created from your Confluence profile (Personal Access Tokens,
