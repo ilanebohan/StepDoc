@@ -11,6 +11,7 @@ import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
 
 import com.exodius_software.stepdoc.core.SourceSettings;
+import com.exodius_software.stepdoc.core.publish.ConfluenceException;
 
 /**
  * What every StepDoc goal shares: where the steps are, how to skip, and how errors
@@ -64,6 +65,8 @@ abstract class AbstractStepDocMojo extends AbstractMojo {
             run(SourceSettings.of(roots, encoding));
         } catch (IllegalArgumentException e) {
             throw new MojoExecutionException("StepDoc configuration error: " + e.getMessage(), e);
+        } catch (ConfluenceException e) {
+            throw new MojoExecutionException("StepDoc could not publish: " + e.getMessage(), e);
         } catch (IOException e) {
             throw new MojoExecutionException("StepDoc I/O error: " + e.getMessage(), e);
         }
