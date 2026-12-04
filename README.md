@@ -70,6 +70,7 @@ To use `@StepDoc`, add the annotations too. It only exists in your sources, so t
 ```shell
 mvn stepdoc:generate   # writes target/stepdoc/steps.md and steps.html
 mvn stepdoc:check      # fails the build if a step is undocumented, duplicated, unused, undefined or ambiguous
+mvn stepdoc:publish    # publishes the catalog to a Confluence Cloud page (never bound to a phase)
 ```
 
 To run both on every build, add an execution to the plugin:
@@ -92,7 +93,7 @@ with `-Dstepdoc.<setting>=<value>`, e.g. `-Dstepdoc.formats=html`.
 
 The [user guide](docs/user-guide.md) explains each setting, each rule and each message in detail.
 
-**Both goals**
+**All goals**
 
 | Setting | Default | |
 |---|---|---|
@@ -131,6 +132,17 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 | `undefined-step` | A step of a `.feature` file has no step definition |
 | `ambiguous-step` | A step of a `.feature` file matches several step definitions |
 | `source-problem` | A file cannot be read, or a step and its method disagree on parameters |
+
+**`publish`**
+
+| Setting | Default | |
+|---|---|---|
+| `confluence` | required | `baseUrl` (with `/wiki`), `spaceKey`, `title`, and optionally `parentTitle` (only used to create the page) and `pageId` |
+| `dryRun` | `false` | Writes the page body to `outputDirectory` without calling Confluence |
+| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+
+The account comes from the environment variables `STEPDOC_CONFLUENCE_USER` (its email) and
+`STEPDOC_CONFLUENCE_TOKEN` (an Atlassian API token), never from the pom.
 
 `unused-step`, `undefined-step` and `ambiguous-step` match the steps of your feature files
 against your step definitions the way Cucumber does: any Gherkin language, scenario outlines

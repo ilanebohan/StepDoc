@@ -33,7 +33,7 @@ Packages of `stepdoc-core` (under `com.exodius_software.stepdoc.core`):
 | `lint` | Documentation rules | `CatalogLinter`, `LintRule`, `Violation` |
 | `publish` | Publication of the catalog to a Confluence page, over its REST API | `ConfluencePublisher`, `ConfluenceTarget`, `ConfluenceCredentials`, `PublishResult`, `ConfluenceException` |
 | `util` | Shared helpers | `EnumNames`, `FileTree`, `TextFiles`, `Whitespace` (internal, public for technical reasons) |
-| (root) | `DocumentationGenerator` and `DocumentationChecker`: what a build tool calls | themselves |
+| (root) | `DocumentationGenerator`, `DocumentationChecker` and `DocumentationPublisher`: what a build tool calls | themselves |
 
 ## Design decisions
 

@@ -9,7 +9,8 @@ how to generate the catalog, how to check it in your build, and what each messag
 - [Document your steps](#document-your-steps)
 - [Generate the catalog](#generate-the-catalog)
 - [Check the documentation](#check-the-documentation)
-- [Settings shared by both goals](#settings-shared-by-both-goals)
+- [Publish to Confluence](#publish-to-confluence)
+- [Settings shared by all goals](#settings-shared-by-all-goals)
 - [Messages and how to fix them](#messages-and-how-to-fix-them)
 - [Limits](#limits)
 
@@ -314,7 +315,59 @@ On an existing project, the first `check` usually reports a lot. A way to get th
 4. Finish with `unused-step` and `undefined-step`, once you have agreed on what to do with
    unused steps and with scenarios written ahead of their steps.
 
-## Settings shared by both goals
+## Publish to Confluence
+
+`stepdoc:publish` sends the catalog to one page of Confluence Cloud: it creates the page the
+first time, replaces its content when your steps change, and does nothing when they did not, so
+running it from every CI build adds no empty versions. It is bound to no phase: a build only
+publishes when you ask for it.
+
+```xml
+<configuration>
+    <confluence>
+        <baseUrl>https://bookshop.atlassian.net/wiki</baseUrl>
+        <spaceKey>BOOK</spaceKey>
+        <title>Bookshop step catalog</title>
+        <parentTitle>Test documentation</parentTitle>
+    </confluence>
+</configuration>
+```
+
+```shell
+export STEPDOC_CONFLUENCE_USER=ana@bookshop.test
+export STEPDOC_CONFLUENCE_TOKEN=<an API token of that account>
+mvn stepdoc:publish
+mvn stepdoc:publish -Dstepdoc.publish.dryRun=true   # writes target/stepdoc/steps.confluence.xml, sends nothing
+```
+
+Create the token in the security settings of your Atlassian account. It never goes in the
+pom: StepDoc only reads it from the environment, and never prints it.
+
+| Setting | Default | |
+|---|---|---|
+| `confluence` / `baseUrl` | required | Your site, with `/wiki`. HTTPS only |
+| `confluence` / `spaceKey` | required | Key of the space |
+| `confluence` / `title` | required | Title of the page. StepDoc finds the page by this exact title in the space |
+| `confluence` / `parentTitle` | root of the space | Page to create it under. Only used when the page is created: StepDoc never moves a page |
+| `confluence` / `pageId` | | Id of the page, see below |
+| `dryRun` | `false` | Writes the page body to `outputDirectory` and says where it would go, without calling Confluence or needing a token |
+| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+
+**StepDoc only overwrites its own pages.** Each page it publishes carries a hidden marker (a
+content property named `stepdoc-fingerprint`). If a page with your title exists but has no
+marker, someone else wrote it: StepDoc stops and leaves it untouched. To publish over it
+anyway, or to keep publishing to a page that was renamed, give its id in `pageId` (the number
+in the address of the page).
+
+The page starts with a notice saying it is generated. Changes made by hand are lost at the next
+publication, but Confluence keeps them in the page history.
+
+Publishing stops the build with a message when the token is refused (401), the account cannot
+see or edit the space (403), the space or the parent page does not exist, several pages have
+the same title, or the page changed during the publication (409, run it again). Rate limits and
+server errors are retried three times.
+
+## Settings shared by all goals
 
 | Setting | Default | |
 |---|---|---|

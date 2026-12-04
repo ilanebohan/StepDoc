@@ -15,6 +15,9 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 - New format `confluence` for `generate`: the body of a Confluence page in storage format,
   written to `steps.confluence.xml`.
+- New goal `publish`: publishes the catalog to a Confluence Cloud page, created the first time,
+  updated when the steps change, left alone otherwise. It only overwrites pages it published
+  itself, unless `pageId` is given. The API token is read from `STEPDOC_CONFLUENCE_TOKEN`.
 
 ## [0.2.0] - 2026-11-26
 
