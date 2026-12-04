@@ -1,4 +1,4 @@
-package com.exodius_software.stepdoc.core.publish;
+package com.exodius_software.stepdoc.core.util;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -7,11 +7,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The little JSON the Confluence REST API needs, without adding a dependency to the builds
- * StepDoc runs in. Objects become {@link Map}s, arrays {@link List}s, numbers {@link Long} or
+ * Internal helper, not part of the public API. The little JSON StepDoc needs (the Confluence
+ * REST API, the JSON catalog), without adding a dependency to the builds StepDoc runs in. Objects become {@link Map}s, arrays {@link List}s, numbers {@link Long} or
  * {@link Double}, and {@code null} stays {@code null}.
  */
-final class Json {
+public final class Json {
 
     private final String text;
     private int position;
@@ -25,7 +25,7 @@ final class Json {
      *
      * @throws IllegalArgumentException when the text is not valid JSON
      */
-    static Object parse(String text) {
+    public static Object parse(String text) {
         Json json = new Json(text);
         Object value = json.value();
         json.skipWhitespace();
@@ -36,7 +36,7 @@ final class Json {
     }
 
     /** A JSON string literal, quotes included. */
-    static String quote(String value) {
+    public static String quote(String value) {
         StringBuilder quoted = new StringBuilder(value.length() + 2).append('"');
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
