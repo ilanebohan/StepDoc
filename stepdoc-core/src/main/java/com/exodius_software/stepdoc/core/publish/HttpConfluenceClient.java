@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.exodius_software.stepdoc.core.util.Json;
+
 /**
  * {@link ConfluenceClient} over the REST API v2 of Confluence Cloud, with the HTTP client of
  * the JDK. Requests that hit a rate limit (429) or a server error (5xx) are sent again up to

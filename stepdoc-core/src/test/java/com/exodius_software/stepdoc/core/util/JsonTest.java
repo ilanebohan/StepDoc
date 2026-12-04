@@ -1,4 +1,4 @@
-package com.exodius_software.stepdoc.core.publish;
+package com.exodius_software.stepdoc.core.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
