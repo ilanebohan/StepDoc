@@ -14,8 +14,19 @@ class ConfluenceTargetTest {
         assertThatThrownBy(() -> new ConfluenceTarget(ConfluenceTarget.Type.CLOUD, URI.create("http://bookshop.atlassian.net/wiki"),
                 "SHOP", "Bookshop steps", "", ""))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("confluence baseUrl must be an https URL, such as https://bookshop.atlassian.net/wiki,"
-                        + " but was 'http://bookshop.atlassian.net/wiki'");
+                .hasMessage("confluence baseUrl must be an https URL, such as https://bookshop.atlassian.net/wiki"
+                        + " (http is only accepted for localhost), but was 'http://bookshop.atlassian.net/wiki'");
+    }
+
+    @Test
+    void acceptsPlainHttpToThisMachineForALocalTestSite() {
+        ConfluenceTarget local = new ConfluenceTarget(ConfluenceTarget.Type.DATA_CENTER,
+                URI.create("http://localhost:8090"), "SHOP", "Bookshop steps", "", "");
+
+        assertThat(local.baseUrl()).isEqualTo(URI.create("http://localhost:8090"));
+        assertThatThrownBy(() -> new ConfluenceTarget(ConfluenceTarget.Type.DATA_CENTER,
+                URI.create("http://localhost.bookshop.test"), "SHOP", "Bookshop steps", "", ""))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

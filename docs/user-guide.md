@@ -350,7 +350,7 @@ pom: StepDoc only reads it from the environment, and never prints it.
 | Setting | Default | |
 |---|---|---|
 | `confluence` / `type` | `cloud` | `cloud`, or `data-center` for a Confluence your company hosts (Data Center or Server) |
-| `confluence` / `baseUrl` | required | Your site: with `/wiki` on Cloud, with its context path if it has one on Data Center (`https://wiki.bookshop.test/confluence`). HTTPS only |
+| `confluence` / `baseUrl` | required | Your site: with `/wiki` on Cloud, with its context path if it has one on Data Center (`https://wiki.bookshop.test/confluence`). HTTPS only, except `http://localhost` for a test site |
 | `confluence` / `spaceKey` | required | Key of the space |
 | `confluence` / `title` | required | Title of the page. StepDoc finds the page by this exact title in the space |
 | `confluence` / `parentTitle` | root of the space | Page to create it under. Only used when the page is created: StepDoc never moves a page |
