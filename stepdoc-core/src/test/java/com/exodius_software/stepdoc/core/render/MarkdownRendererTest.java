@@ -4,6 +4,8 @@ import static com.exodius_software.stepdoc.core.render.TestSteps.catalog;
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalogWithProblem;
 import static com.exodius_software.stepdoc.core.render.TestSteps.expressionParameter;
 import static com.exodius_software.stepdoc.core.render.TestSteps.step;
+import static com.exodius_software.stepdoc.core.render.TestSteps.usage;
+import static com.exodius_software.stepdoc.core.render.TestSteps.uses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -17,6 +19,7 @@ import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepKind;
 import com.exodius_software.stepdoc.core.model.StepParameter;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 class MarkdownRendererTest {
 
@@ -70,7 +73,7 @@ class MarkdownRendererTest {
 
     @Test
     void leavesOutTheSourceColumnWhenDisabled() {
-        RenderOptions options = new RenderOptions("Steps", GroupBy.CLASS, false, true, "");
+        RenderOptions options = new RenderOptions("Steps", GroupBy.CLASS, false, true, true, "");
 
         String markdown = renderer.render(catalog(step(StepKind.WHEN, "I add a book", "shop.CartSteps", 3)), options);
 
@@ -83,7 +86,7 @@ class MarkdownRendererTest {
     @Test
     void listsProblemsOnlyWhenEnabled() {
         var catalog = catalogWithProblem("steps/Broken.java", 4, "File could not be parsed");
-        RenderOptions hidden = new RenderOptions("Steps", GroupBy.CLASS, true, false, "");
+        RenderOptions hidden = new RenderOptions("Steps", GroupBy.CLASS, true, false, true, "");
 
         assertThat(renderer.render(catalog, RenderOptions.defaults()))
                 .contains("## Problems\n\n- `steps/Broken.java:4` File could not be parsed\n");
@@ -116,5 +119,26 @@ class MarkdownRendererTest {
     void saysSoWhenThereIsNothingToDocument() {
         assertThat(renderer.render(catalog(), RenderOptions.defaults()))
                 .isEqualTo("# Step catalog\n\nNo step definitions found.\n");
+    }
+
+    @Test
+    void showsWhereEachStepIsUsedWhenTheFeatureFilesWereRead() {
+        StepDefinition used = step(StepKind.GIVEN, "an empty cart", "shop.CartSteps", 3);
+        StepDefinition unused = step(StepKind.THEN, "the cart is empty", "shop.CartSteps", 8);
+        StepDefinition unknown = step(StepKind.WHEN, "I add {int books", "shop.CartSteps", 5);
+        StepUsage usage = usage(
+                uses(used, new SourceLocation("cart.feature", 3), new SourceLocation("cart.feature", 9),
+                        new SourceLocation("odd|<name>.feature", 2)),
+                uses(unused));
+
+        String markdown = renderer.render(catalog(used, unused, unknown), usage, RenderOptions.defaults());
+
+        assertThat(markdown)
+                .contains("3 steps in 1 section. 1 of 3 steps is not used by any feature file.\n")
+                .contains("| Keyword | Step | Description | Parameters | Used | Source |\n")
+                .contains("| `an empty cart` |  |  | 3 uses: `cart.feature` (2), `odd\\|<name>.feature` |")
+                .contains("| `the cart is empty` |  |  | Not used |")
+                .contains("| `I add {int books` |  |  |  |");
+        assertThat(renderer.render(catalog(used), RenderOptions.defaults())).doesNotContain("Used");
     }
 }

@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.List;
 import java.util.Set;
 
 import org.apache.maven.plugins.annotations.Mojo;
@@ -65,23 +66,36 @@ public class PublishMojo extends AbstractStepDocMojo {
     @Parameter(property = "stepdoc.showProblems", defaultValue = "true")
     private boolean showProblems;
 
+    /**
+     * Shows where the feature files use each step, and which steps they never use. The
+     * documents say nothing about usage when no feature file can be read.
+     */
+    @Parameter(property = "stepdoc.showUsage", defaultValue = "true")
+    private boolean showUsage;
+
+    /** Directories searched, recursively, for the {@code .feature} files read by {@code showUsage}. */
+    @Parameter(property = "stepdoc.featureDirectories", defaultValue = "${project.basedir}/src/test/resources")
+    private List<File> featureDirectories;
+
     @Override
     protected void run(SourceSettings sources) throws IOException {
         ConfluenceTarget target = target();
         RenderOptions options = new RenderOptions(target.title(), GroupBy.fromName(groupBy), showSourceLocation,
-                showProblems, "");
+                showProblems, showUsage, "");
         if (dryRun) {
             DocumentationGenerator.Result result = new DocumentationGenerator().generate(sources,
-                    new OutputSettings(outputDirectory.toPath(), "steps", Set.of(OutputFormat.CONFLUENCE)), options);
+                    paths(featureDirectories), new OutputSettings(outputDirectory.toPath(), "steps", Set.of(OutputFormat.CONFLUENCE)), options);
             logProblems(result.catalog());
+            logUsage(result.usage());
             getLog().info("StepDoc: dry run, nothing sent. Page '" + target.title() + "' of space "
                     + target.spaceKey() + " would get " + result.writtenFiles().get(0));
             return;
         }
         ConfluencePublisher confluencePublisher = ConfluencePublisher.connectingTo(target, credentials(target));
         DocumentationPublisher.Result result = new DocumentationPublisher(confluencePublisher)
-                .publish(sources, options, target);
+                .publish(sources, paths(featureDirectories), options, target);
         logProblems(result.catalog());
+        logUsage(result.usage());
         PublishResult publication = result.publication();
         getLog().info("StepDoc: " + result.catalog().steps().size() + " step(s), page " + switch (publication.outcome()) {
             case CREATED -> "created";

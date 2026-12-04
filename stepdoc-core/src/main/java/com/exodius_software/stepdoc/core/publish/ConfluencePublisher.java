@@ -12,6 +12,7 @@ import com.exodius_software.stepdoc.core.publish.ConfluenceClient.Page;
 import com.exodius_software.stepdoc.core.publish.ConfluenceClient.Property;
 import com.exodius_software.stepdoc.core.render.OutputFormat;
 import com.exodius_software.stepdoc.core.render.RenderOptions;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 /**
  * Publishes a catalog to one Confluence page: creates it when it is missing, replaces its content
@@ -61,7 +62,18 @@ public final class ConfluencePublisher {
      */
     public PublishResult publish(StepCatalog catalog, RenderOptions options, ConfluenceTarget target)
             throws ConfluenceException {
-        String body = OutputFormat.CONFLUENCE.renderer().render(catalog, options);
+        return publish(catalog, StepUsage.NOT_REQUESTED, options, target);
+    }
+
+    /**
+     * Same, with the usage of each step shown on the page.
+     *
+     * @param usage where the feature files use each step, see {@link com.exodius_software.stepdoc.core.render.CatalogRenderer}
+     * @throws ConfluenceException as above
+     */
+    public PublishResult publish(StepCatalog catalog, StepUsage usage, RenderOptions options, ConfluenceTarget target)
+            throws ConfluenceException {
+        String body = OutputFormat.CONFLUENCE.renderer().render(catalog, usage, options);
         String fingerprint = fingerprint(body);
         String spaceId = client.spaceId(target.spaceKey()).orElseThrow(() -> new ConfluenceException(
                 "Confluence space '" + target.spaceKey() + "' not found, or the user cannot see it"));

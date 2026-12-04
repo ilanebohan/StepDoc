@@ -190,6 +190,13 @@ This writes `target/stepdoc/steps.md` and `target/stepdoc/steps.html`. A step lo
   source order with its parameters, the parameter types and the problems. Layout settings
   (`title`, `groupBy`, `showSourceLocation`, `showProblems`) do not apply to it. Its
   `formatVersion` field changes if a field is ever removed or changes meaning.
+- With **usage** shown (the default), each step says how many lines of your `.feature` files
+  use it and in which files, and a step that no feature uses is marked "Not used". One use is one
+  step line: a line of a `Background` or of a `Scenario Outline` counts once, however many
+  scenarios or examples run it. The summary adds how many steps are not used. When no feature
+  file is found, or one cannot be parsed, the documents say nothing about usage and the build
+  log says why: StepDoc never calls a step unused on a guess. In JSON, a step then has no
+  `usage` field.
 - When StepDoc could not document something, such as a file it could not read, every format lists it in
   a **Problems** section at the end. `generate` never fails the build for that: failing is
   the job of `check`.
@@ -203,6 +210,8 @@ This writes `target/stepdoc/steps.md` and `target/stepdoc/steps.html`. A step lo
 | `fileName` | `steps` | File name, without extension |
 | `showSourceLocation` | `true` | Shows the file and line of each step |
 | `showProblems` | `true` | Shows the Problems section |
+| `showUsage` | `true` | Shows where the `.feature` files use each step. `false` skips reading them |
+| `featureDirectories` | `src/test/resources` | Directories that hold your `.feature` files, comma-separated, searched recursively |
 | `htmlStylesheet` | | A CSS file of yours, added after the default styles of the HTML page |
 
 Set them in the plugin configuration, or on the command line with `-Dstepdoc.<setting>`:
@@ -356,7 +365,7 @@ pom: StepDoc only reads it from the environment, and never prints it.
 | `confluence` / `parentTitle` | root of the space | Page to create it under. Only used when the page is created: StepDoc never moves a page |
 | `confluence` / `pageId` | | Id of the page, see below |
 | `dryRun` | `false` | Writes the page body to `outputDirectory` and says where it would go, without calling Confluence or needing a token |
-| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+| `groupBy`, `showSourceLocation`, `showProblems`, `showUsage`, `featureDirectories` | as for `generate` | |
 
 **StepDoc only overwrites its own pages.** Each page it publishes carries a hidden marker (a
 content property named `stepdoc-fingerprint`). If a page with your title exists but has no
@@ -462,6 +471,13 @@ from `check`, the only goal that reads feature files.
 | `Parameter type '...' cannot be used: ...` | Cucumber refuses this declaration, for instance a name declared twice or the name of a built-in type | Rename or remove one of the declarations |
 | `Feature file could not be parsed: ...` | A `.feature` file is not valid Gherkin | Fix the file; the rules that read feature files are skipped until then |
 | `Step "..." cannot be matched against feature files: ...` | The step text is not a valid Cucumber Expression or regular expression | Fix the expression; the message gives the column |
+
+Messages of `generate` and `publish` about usage:
+
+| Message | What to do |
+|---|---|
+| `StepDoc: usage not shown: no .feature file found in [...]` | Set `featureDirectories`, or `showUsage` to `false` if this module has no feature file |
+| `StepDoc: usage not shown: some feature files could not be parsed` | Fix the files reported just above |
 
 Warnings of `check`, printed for each rule that reads feature files (`unused-step`,
 `undefined-step`, `ambiguous-step`):

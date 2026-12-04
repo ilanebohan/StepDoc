@@ -10,10 +10,12 @@ import java.util.Optional;
 
 import com.exodius_software.stepdoc.core.model.ExpressionSyntax;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
+import com.exodius_software.stepdoc.core.model.SourceLocation;
 import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepKind;
 import com.exodius_software.stepdoc.core.model.StepParameter;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 /** Format-independent layout decisions, so Markdown and HTML always present the same thing. */
 final class CatalogLayout {
@@ -26,7 +28,48 @@ final class CatalogLayout {
     record Section(String title, String subtitle, List<StepDefinition> steps) {
     }
 
+    /**
+     * The uses of a step in one feature file.
+     *
+     * @param lines sorted
+     */
+    record FeatureUses(String file, List<Integer> lines) {
+    }
+
     private CatalogLayout() {
+    }
+
+    /**
+     * Whether the document shows usage: only when the feature files could be read. A step
+     * is never called unused on a guess.
+     */
+    static boolean showsUsage(StepUsage usage) {
+        return !usage.stepUses().isEmpty();
+    }
+
+    /** {@code 3 uses}, {@code 1 use}, or {@code Not used}. */
+    static String usageLabel(List<SourceLocation> uses) {
+        return uses.isEmpty() ? "Not used" : count(uses.size(), "use");
+    }
+
+    /** The uses grouped by feature file, files in order. */
+    static List<FeatureUses> byFeature(List<SourceLocation> uses) {
+        Map<String, List<Integer>> linesByFile = new LinkedHashMap<>();
+        uses.forEach(use -> linesByFile.computeIfAbsent(use.file(), file -> new ArrayList<>()).add(use.line()));
+        List<FeatureUses> features = new ArrayList<>();
+        linesByFile.forEach((file, lines) -> features.add(new FeatureUses(file, List.copyOf(lines))));
+        return features;
+    }
+
+    /** The sentence under the summary when usage is shown, empty otherwise. */
+    static String usageSummary(StepCatalog catalog, StepUsage usage) {
+        if (!showsUsage(usage)) {
+            return "";
+        }
+        int unused = usage.unusedSteps().size();
+        return unused == 0 ? "Every step is used by a feature file."
+                : unused + " of " + count(catalog.steps().size(), "step")
+                        + (unused == 1 ? " is" : " are") + " not used by any feature file.";
     }
 
     static List<Section> sections(StepCatalog catalog, GroupBy groupBy) {

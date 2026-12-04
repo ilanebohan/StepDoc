@@ -3,6 +3,8 @@ package com.exodius_software.stepdoc.core.render;
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalog;
 import static com.exodius_software.stepdoc.core.render.TestSteps.expressionParameter;
 import static com.exodius_software.stepdoc.core.render.TestSteps.step;
+import static com.exodius_software.stepdoc.core.render.TestSteps.usage;
+import static com.exodius_software.stepdoc.core.render.TestSteps.uses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -14,6 +16,7 @@ import com.exodius_software.stepdoc.core.model.SourceLocation;
 import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepKind;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 class HtmlRendererTest {
 
@@ -25,7 +28,7 @@ class HtmlRendererTest {
                 step(StepKind.WHEN, "I search for \"<script>alert(1)</script>\"",
                         "Finds <img src=x onerror=alert(1)> books", "shop.SearchSteps", 7,
                         expressionParameter("query", "String", "string", "a 'quoted' & raw value", "<b>"))),
-                new RenderOptions("Shop <steps>", GroupBy.CLASS, true, true, ""));
+                new RenderOptions("Shop <steps>", GroupBy.CLASS, true, true, true, ""));
 
         assertThat(html)
                 .doesNotContain("<script>alert", "<img", "<b>", "<steps>")
@@ -48,7 +51,7 @@ class HtmlRendererTest {
 
     @Test
     void appendsCustomCssWithoutLettingItCloseTheStyleElement() {
-        RenderOptions options = new RenderOptions("Steps", GroupBy.CLASS, true, true,
+        RenderOptions options = new RenderOptions("Steps", GroupBy.CLASS, true, true, true,
                 "h1 { color: teal; }</style><script>alert(1)</script>");
 
         String html = renderer.render(catalog(step(StepKind.WHEN, "I add a book", "shop.CartSteps", 1)), options);
@@ -59,7 +62,7 @@ class HtmlRendererTest {
 
     @Test
     void leavesOutTheSourceColumnWhenDisabled() {
-        RenderOptions options = new RenderOptions("Steps", GroupBy.CLASS, false, true, "");
+        RenderOptions options = new RenderOptions("Steps", GroupBy.CLASS, false, true, true, "");
 
         String html = renderer.render(catalog(step(StepKind.WHEN, "I add a book", "shop.CartSteps", 1)), options);
 
@@ -89,5 +92,28 @@ class HtmlRendererTest {
         String html = renderer.render(catalog(), RenderOptions.defaults());
 
         assertThat(html).contains("No step definitions found.").doesNotContain("id=\"filter\"");
+    }
+
+    @Test
+    void showsWhereEachStepIsUsedWhenTheFeatureFilesWereRead() {
+        StepDefinition used = step(StepKind.GIVEN, "an empty cart", "shop.CartSteps", 3);
+        StepDefinition unused = step(StepKind.THEN, "the cart is empty", "shop.CartSteps", 8);
+        StepDefinition unknown = step(StepKind.WHEN, "I add {int books", "shop.CartSteps", 5);
+        StepUsage usage = usage(
+                uses(used, new SourceLocation("cart.feature", 3), new SourceLocation("cart.feature", 9),
+                        new SourceLocation("odd|<name>.feature", 2)),
+                uses(unused));
+
+        String html = renderer.render(catalog(used, unused, unknown), usage, RenderOptions.defaults());
+
+        assertThat(html)
+                .contains("<p class=\"summary\">3 steps in 1 section. 1 of 3 steps is not used by any feature file.</p>")
+                .contains("<th>Used</th>")
+                .contains("<td><details class=\"usage\"><summary>3 uses</summary><ul>"
+                        + "<li><code>cart.feature</code> lines 3, 9</li>"
+                        + "<li><code>odd|&lt;name&gt;.feature</code> line 2</li></ul></details></td>")
+                .contains("<td><span class=\"unused\">Not used</span></td>")
+                .doesNotContain("<name>");
+        assertThat(renderer.render(catalog(used), RenderOptions.defaults())).doesNotContain("<th>Used</th>");
     }
 }
