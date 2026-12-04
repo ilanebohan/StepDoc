@@ -18,11 +18,11 @@ import java.util.Optional;
 import com.exodius_software.stepdoc.core.util.Json;
 
 /**
- * {@link ConfluenceClient} over the REST API v2 of Confluence Cloud, with the HTTP client of
- * the JDK. Requests that hit a rate limit (429) or a server error (5xx) are sent again up to
+ * JSON over HTTP with a Confluence REST API, shared by the Cloud and Data Center clients.
+ * Requests that hit a rate limit (429) or a server error (5xx) are sent again up to
  * {@value #MAX_RETRIES} times, waiting as long as {@code Retry-After} asks.
  */
-final class HttpConfluenceClient implements ConfluenceClient {
+final class ConfluenceHttp {
 
     static final int MAX_RETRIES = 3;
     private static final Duration DEFAULT_WAIT = Duration.ofSeconds(2);
@@ -40,97 +40,25 @@ final class HttpConfluenceClient implements ConfluenceClient {
     private final HttpClient http;
     private final Sleeper sleeper;
 
-    /** @param baseUrl the Confluence site, {@code /wiki} included, without a final slash */
-    HttpConfluenceClient(URI baseUrl, ConfluenceCredentials credentials, Sleeper sleeper) {
-        this.apiUrl = URI.create(baseUrl + "/api/v2");
-        String pair = credentials.user() + ":" + credentials.token();
-        this.authorization = "Basic " + Base64.getEncoder().encodeToString(pair.getBytes(StandardCharsets.UTF_8));
+    /** @param apiUrl root of the REST API, without a final slash */
+    ConfluenceHttp(URI apiUrl, ConfluenceCredentials credentials, Sleeper sleeper) {
+        this.apiUrl = apiUrl;
+        this.authorization = authorization(credentials);
         this.http = HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build();
         this.sleeper = sleeper;
     }
 
-    @Override
-    public Optional<String> spaceId(String spaceKey) throws ConfluenceException {
-        List<Object> results = list(get("/spaces?keys=" + encode(spaceKey)).orElseThrow(), "results");
-        return results.isEmpty() ? Optional.empty() : Optional.of(text(object(results.get(0)), "id"));
-    }
-
-    @Override
-    public List<Page> pagesTitled(String spaceId, String title) throws ConfluenceException {
-        Map<String, Object> answer = get("/pages?space-id=" + encode(spaceId) + "&title=" + encode(title)
-                + "&status=current&limit=25").orElseThrow();
-        List<Page> pages = new ArrayList<>();
-        for (Object page : list(answer, "results")) {
-            pages.add(page(object(page)));
+    /** A personal access token alone is sent as a bearer token; a user and a secret, as basic authentication. */
+    private static String authorization(ConfluenceCredentials credentials) {
+        if (credentials.user().isEmpty()) {
+            return "Bearer " + credentials.token();
         }
-        return pages;
-    }
-
-    @Override
-    public Optional<Page> page(String pageId) throws ConfluenceException {
-        return get("/pages/" + encode(pageId)).map(HttpConfluenceClient::page);
-    }
-
-    @Override
-    public Page create(String spaceId, String parentId, String title, String storageBody) throws ConfluenceException {
-        String parent = parentId.isEmpty() ? "" : ",\"parentId\":" + Json.quote(parentId);
-        String json = "{\"spaceId\":" + Json.quote(spaceId) + ",\"status\":\"current\",\"title\":" + Json.quote(title)
-                + parent + "," + body(storageBody) + "}";
-        return page(send("POST", "/pages", json));
-    }
-
-    @Override
-    public Page update(Page page, String title, String storageBody, String versionMessage) throws ConfluenceException {
-        String json = "{\"id\":" + Json.quote(page.id()) + ",\"status\":\"current\",\"title\":" + Json.quote(title)
-                + "," + body(storageBody) + ",\"version\":{\"number\":" + (page.version() + 1)
-                + ",\"message\":" + Json.quote(versionMessage) + "}}";
-        return page(send("PUT", "/pages/" + encode(page.id()), json));
-    }
-
-    @Override
-    public Optional<Property> property(String pageId, String key) throws ConfluenceException {
-        List<Object> results = list(get("/pages/" + encode(pageId) + "/properties?key=" + encode(key)).orElseThrow(),
-                "results");
-        if (results.isEmpty()) {
-            return Optional.empty();
-        }
-        Map<String, Object> property = object(results.get(0));
-        Object value = property.get("value");
-        return Optional.of(new Property(text(property, "id"), value instanceof String string ? string : "",
-                versionNumber(property)));
-    }
-
-    @Override
-    public void saveProperty(String pageId, String key, String value, Optional<Property> existing)
-            throws ConfluenceException {
-        String path = "/pages/" + encode(pageId) + "/properties";
-        String json = "{\"key\":" + Json.quote(key) + ",\"value\":" + Json.quote(value);
-        if (existing.isPresent()) {
-            send("PUT", path + "/" + encode(existing.get().id()),
-                    json + ",\"version\":{\"number\":" + (existing.get().version() + 1) + "}}");
-        } else {
-            send("POST", path, json + "}");
-        }
-    }
-
-    private static String body(String storageBody) {
-        return "\"body\":{\"representation\":\"storage\",\"value\":" + Json.quote(storageBody) + "}";
-    }
-
-    private static Page page(Map<String, Object> page) {
-        Object links = page.get("_links");
-        String webUi = links instanceof Map<?, ?> map && map.get("webui") instanceof String path ? path : "";
-        return new Page(text(page, "id"), text(page, "title"), versionNumber(page), webUi);
-    }
-
-    private static int versionNumber(Map<String, Object> content) {
-        return content.get("version") instanceof Map<?, ?> version && version.get("number") instanceof Long number
-                ? number.intValue()
-                : 0;
+        String pair = credentials.user() + ":" + credentials.token();
+        return "Basic " + Base64.getEncoder().encodeToString(pair.getBytes(StandardCharsets.UTF_8));
     }
 
     /** A GET whose 404 means "absent" rather than an error. */
-    private Optional<Map<String, Object>> get(String path) throws ConfluenceException {
+    Optional<Map<String, Object>> get(String path) throws ConfluenceException {
         HttpResponse<String> response = exchange("GET", path, null);
         if (response.statusCode() == 404) {
             return Optional.empty();
@@ -138,7 +66,7 @@ final class HttpConfluenceClient implements ConfluenceClient {
         return Optional.of(answer("GET", path, response));
     }
 
-    private Map<String, Object> send(String method, String path, String json) throws ConfluenceException {
+    Map<String, Object> send(String method, String path, String json) throws ConfluenceException {
         return answer(method, path, exchange(method, path, json));
     }
 
@@ -219,7 +147,7 @@ final class HttpConfluenceClient implements ConfluenceClient {
     }
 
     /** A JSON object with string member names, copied so that no unchecked cast is needed. */
-    private static Map<String, Object> object(Object value) throws ConfluenceException {
+    static Map<String, Object> object(Object value) throws ConfluenceException {
         if (!(value instanceof Map<?, ?> map)) {
             throw new ConfluenceException("Confluence sent an unexpected answer: a JSON object was expected");
         }
@@ -228,18 +156,34 @@ final class HttpConfluenceClient implements ConfluenceClient {
         return object;
     }
 
-    private static List<Object> list(Map<String, Object> object, String member) throws ConfluenceException {
+    static List<Object> list(Map<String, Object> object, String member) throws ConfluenceException {
         if (object.get(member) instanceof List<?> list) {
             return new ArrayList<>(list);
         }
         throw new ConfluenceException("Confluence sent an unexpected answer: no '" + member + "' list");
     }
 
-    private static String text(Map<String, Object> object, String member) {
+    static String text(Map<String, Object> object, String member) {
         return object.get(member) instanceof String string ? string : "";
     }
 
-    private static String encode(String value) {
+    static int versionNumber(Map<String, Object> content) {
+        return content.get("version") instanceof Map<?, ?> version && version.get("number") instanceof Long number
+                ? number.intValue()
+                : 0;
+    }
+
+    static String webUi(Map<String, Object> content) {
+        return content.get("_links") instanceof Map<?, ?> links && links.get("webui") instanceof String path
+                ? path
+                : "";
+    }
+
+    static String encode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    static String storageBody(String storageBody) {
+        return "{\"representation\":\"storage\",\"value\":" + Json.quote(storageBody) + "}";
     }
 }

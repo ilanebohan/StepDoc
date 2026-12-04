@@ -19,6 +19,8 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 - New goal `publish`: publishes the catalog to a Confluence Cloud page, created the first time,
   updated when the steps change, left alone otherwise. It only overwrites pages it published
   itself, unless `pageId` is given. The API token is read from `STEPDOC_CONFLUENCE_TOKEN`.
+- `publish` also works with Confluence Data Center and Server (`<type>data-center</type>`),
+  signing in with a personal access token.
 
 ## [0.2.0] - 2026-11-26
 

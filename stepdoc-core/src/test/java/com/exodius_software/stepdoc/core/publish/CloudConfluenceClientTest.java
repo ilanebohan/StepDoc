@@ -28,7 +28,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 /** Against a local HTTP server that answers with canned responses and records the requests. */
-class HttpConfluenceClientTest {
+class CloudConfluenceClientTest {
 
     private record Request(String method, String uri, String authorization, String body) {
     }
@@ -40,7 +40,7 @@ class HttpConfluenceClientTest {
     private final List<Request> requests = new ArrayList<>();
     private final List<Duration> waits = new ArrayList<>();
     private HttpServer server;
-    private HttpConfluenceClient client;
+    private CloudConfluenceClient client;
 
     @BeforeEach
     void startServer() throws IOException {
@@ -48,7 +48,7 @@ class HttpConfluenceClientTest {
         server.createContext("/", this::handle);
         server.start();
         URI site = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/wiki");
-        client = new HttpConfluenceClient(site, new ConfluenceCredentials("ana@bookshop.test", "s3cret-token"),
+        client = new CloudConfluenceClient(site, new ConfluenceCredentials("ana@bookshop.test", "s3cret-token"),
                 waits::add);
     }
 
@@ -171,14 +171,14 @@ class HttpConfluenceClientTest {
 
     @Test
     void waitsTheDefaultDelayWhenRetryAfterIsNotANumberOfSeconds() {
-        assertThat(HttpConfluenceClient.waitBeforeRetry(Optional.of("Fri, 04 Dec 2026 12:00:00 GMT")))
+        assertThat(ConfluenceHttp.waitBeforeRetry(Optional.of("Fri, 04 Dec 2026 12:00:00 GMT")))
                 .isEqualTo(Duration.ofSeconds(2));
-        assertThat(HttpConfluenceClient.waitBeforeRetry(Optional.empty())).isEqualTo(Duration.ofSeconds(2));
+        assertThat(ConfluenceHttp.waitBeforeRetry(Optional.empty())).isEqualTo(Duration.ofSeconds(2));
     }
 
     @Test
     void neverWaitsANegativeDelay() {
-        assertThat(HttpConfluenceClient.waitBeforeRetry(Optional.of("-5"))).isEqualTo(Duration.ZERO);
+        assertThat(ConfluenceHttp.waitBeforeRetry(Optional.of("-5"))).isEqualTo(Duration.ZERO);
     }
 
     @Test

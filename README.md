@@ -70,7 +70,7 @@ To use `@StepDoc`, add the annotations too. It only exists in your sources, so t
 ```shell
 mvn stepdoc:generate   # writes target/stepdoc/steps.md and steps.html
 mvn stepdoc:check      # fails the build if a step is undocumented, duplicated, unused, undefined or ambiguous
-mvn stepdoc:publish    # publishes the catalog to a Confluence Cloud page (never bound to a phase)
+mvn stepdoc:publish    # publishes the catalog to a Confluence page, Cloud or Data Center (never bound to a phase)
 ```
 
 To run both on every build, add an execution to the plugin:
@@ -137,12 +137,13 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 
 | Setting | Default | |
 |---|---|---|
-| `confluence` | required | `baseUrl` (with `/wiki`), `spaceKey`, `title`, and optionally `parentTitle` (only used to create the page) and `pageId` |
+| `confluence` | required | `baseUrl`, `spaceKey`, `title`, and optionally `type` (`cloud` or `data-center`), `parentTitle` (only used to create the page) and `pageId` |
 | `dryRun` | `false` | Writes the page body to `outputDirectory` without calling Confluence |
 | `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
 
-The account comes from the environment variables `STEPDOC_CONFLUENCE_USER` (its email) and
-`STEPDOC_CONFLUENCE_TOKEN` (an Atlassian API token), never from the pom.
+The account comes from environment variables, never from the pom: `STEPDOC_CONFLUENCE_USER`
+(its email) and `STEPDOC_CONFLUENCE_TOKEN` (an Atlassian API token) for Cloud, a personal access
+token in `STEPDOC_CONFLUENCE_TOKEN` for Data Center.
 
 `unused-step`, `undefined-step` and `ambiguous-step` match the steps of your feature files
 against your step definitions the way Cucumber does: any Gherkin language, scenario outlines
