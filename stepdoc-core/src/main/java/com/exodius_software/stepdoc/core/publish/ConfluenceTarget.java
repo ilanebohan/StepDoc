@@ -1,0 +1,44 @@
+package com.exodius_software.stepdoc.core.publish;
+
+import java.net.URI;
+import java.util.Locale;
+import java.util.Objects;
+
+/**
+ * The Confluence page the catalog is published to.
+ *
+ * @param baseUrl     the Confluence site, {@code /wiki} included, for example
+ *                    {@code https://bookshop.atlassian.net/wiki}; HTTPS only, since the API
+ *                    token travels with every request
+ * @param spaceKey    key of the space holding the page
+ * @param title       title of the page; the page is found by this exact title in the space
+ * @param parentTitle title of the page to create it under, empty for the root of the space;
+ *                    only used when the page is created
+ * @param pageId      id of the page, empty to find it by title; a page given by id is updated
+ *                    even if StepDoc did not create it
+ */
+public record ConfluenceTarget(URI baseUrl, String spaceKey, String title, String parentTitle, String pageId) {
+
+    public ConfluenceTarget {
+        Objects.requireNonNull(baseUrl, "baseUrl");
+        Objects.requireNonNull(parentTitle, "parentTitle");
+        Objects.requireNonNull(pageId, "pageId");
+        if (!"https".equals(String.valueOf(baseUrl.getScheme()).toLowerCase(Locale.ROOT)) || baseUrl.getHost() == null) {
+            throw new IllegalArgumentException("confluence baseUrl must be an https URL, such as"
+                    + " https://bookshop.atlassian.net/wiki, but was '" + baseUrl + "'");
+        }
+        spaceKey = required(spaceKey, "spaceKey");
+        title = required(title, "title");
+        parentTitle = parentTitle.trim();
+        pageId = pageId.trim();
+        String path = baseUrl.toString();
+        baseUrl = URI.create(path.endsWith("/") ? path.substring(0, path.length() - 1) : path);
+    }
+
+    private static String required(String value, String setting) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("confluence " + setting + " is required");
+        }
+        return value.trim();
+    }
+}
