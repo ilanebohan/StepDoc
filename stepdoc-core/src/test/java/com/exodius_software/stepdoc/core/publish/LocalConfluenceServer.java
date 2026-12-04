@@ -20,7 +20,10 @@ final class LocalConfluenceServer implements AutoCloseable {
     record Request(String method, String uri, String authorization, String body) {
     }
 
-    private final Deque<String[]> answers = new ArrayDeque<>();
+    private record Answer(int status, String body) {
+    }
+
+    private final Deque<Answer> answers = new ArrayDeque<>();
     final List<Request> requests = new ArrayList<>();
     private final HttpServer server;
 
@@ -36,7 +39,7 @@ final class LocalConfluenceServer implements AutoCloseable {
     }
 
     void answer(int status, String body) {
-        answers.add(new String[] {String.valueOf(status), body});
+        answers.add(new Answer(status, body));
     }
 
     @Override
@@ -48,9 +51,9 @@ final class LocalConfluenceServer implements AutoCloseable {
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         requests.add(new Request(exchange.getRequestMethod(), exchange.getRequestURI().toString(),
                 exchange.getRequestHeaders().getFirst("Authorization"), body));
-        String[] answer = answers.isEmpty() ? new String[] {"500", "no answer prepared"} : answers.removeFirst();
-        byte[] bytes = answer[1].getBytes(StandardCharsets.UTF_8);
-        exchange.sendResponseHeaders(Integer.parseInt(answer[0]), bytes.length == 0 ? -1 : bytes.length);
+        Answer answer = answers.isEmpty() ? new Answer(500, "no answer prepared") : answers.removeFirst();
+        byte[] bytes = answer.body().getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(answer.status(), bytes.length == 0 ? -1 : bytes.length);
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
         }
