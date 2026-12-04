@@ -19,6 +19,7 @@ import com.exodius_software.stepdoc.core.model.StepKind;
 import com.exodius_software.stepdoc.core.model.StepParameter;
 import com.exodius_software.stepdoc.core.usage.StepUsage;
 import com.exodius_software.stepdoc.core.usage.StepUsage.AmbiguousStep;
+import com.exodius_software.stepdoc.core.usage.StepUsage.StepUses;
 import com.exodius_software.stepdoc.core.usage.StepUsage.UndefinedStep;
 
 class CatalogLinterTest {
@@ -81,7 +82,8 @@ class CatalogLinterTest {
     void reportsTheStepsThatFeatureFilesDoNotUse() {
         StepDefinition used = step("an empty cart", "Starts empty", 3);
         StepDefinition unused = step("the cart is empty", "Checks the cart", 8);
-        StepUsage usage = new StepUsage(List.of(unused), List.of(), List.of(), List.of(), "");
+        StepUsage usage = new StepUsage(List.of(new StepUses(used, List.of(new SourceLocation("cart.feature", 3))),
+                new StepUses(unused, List.of())), List.of(), List.of(), List.of(), "");
 
         assertThat(CatalogLinter.lint(catalog(used, unused), usage, ALL_RULES)).extracting(Violation::toString)
                 .containsExactly("[unused-step] steps/CartSteps.java:8 "

@@ -74,6 +74,84 @@ class StepUsageAnalyzerTest {
     }
 
     @Test
+    void countsEachStepLineOnceWhateverTheScenariosAndExamplesThatRunIt() throws IOException {
+        write(features, "cart.feature", """
+                Feature: Cart
+                  Background:
+                    Given an empty cart
+
+                  Scenario: Empty
+                    Then the cart is empty
+
+                  Scenario Outline: Adding books
+                    When I add <quantity> copies of "<title>"
+                    Then the total is <total> euros
+
+                    Examples:
+                      | quantity | title | total |
+                      | 2        | Dune  | 20    |
+                      | 3        | Dune  | 30    |
+                """);
+        write(features, "admin/stock.feature", """
+                Feature: Stock
+                  Scenario: Restock
+                    Given an empty cart
+                """);
+
+        StepUsage usage = analyze(CART_STEPS, features);
+
+        assertThat(usage.stepUses()).extracting(uses -> uses.step().expression(), StepUsage.StepUses::locations)
+                .containsExactly(
+                        tuple("an empty cart", List.of(new SourceLocation("admin/stock.feature", 3),
+                                new SourceLocation("cart.feature", 3))),
+                        tuple("I add {int} copies of {string}", List.of(new SourceLocation("cart.feature", 9))),
+                        tuple("^the total is (\\d+) euros$", List.of(new SourceLocation("cart.feature", 10))),
+                        tuple("the cart is empty", List.of(new SourceLocation("cart.feature", 6))));
+    }
+
+    @Test
+    void countsALineThatSeveralDefinitionsMatchForEachOfThem() throws IOException {
+        write(features, "cart.feature", """
+                Feature: Cart
+                  Scenario: Adding
+                    When I add 2 books
+                """);
+
+        StepUsage usage = analyze("""
+                import io.cucumber.java.en.*;
+                class CartSteps {
+                    @When("I add {int} books") void addCount(int count) {}
+                    @When("^I add (.+) books$") void addAnything(String what) {}
+                }
+                """, features);
+
+        assertThat(usage.stepUses()).allSatisfy(uses ->
+                assertThat(uses.locations()).containsExactly(new SourceLocation("cart.feature", 3)));
+    }
+
+    @Test
+    void tellsTheUsesOfOneDefinitionOnlyWhenItKnowsThem() throws IOException {
+        write(features, "cart.feature", """
+                Feature: Cart
+                  Scenario: Adding
+                    Given an empty cart
+                """);
+        StepCatalog catalog = new StepDefinitionParser().parseSource("CartSteps.java", """
+                import io.cucumber.java.en.*;
+                class CartSteps {
+                    @Given("an empty cart") void emptyCart() {}
+                    @When("I add {int books") void add() {}
+                }
+                """);
+
+        StepUsage usage = StepUsageAnalyzer.analyze(catalog, List.of(features));
+
+        assertThat(usage.usesOf(catalog.steps().get(0))).contains(List.of(new SourceLocation("cart.feature", 3)));
+        assertThat(usage.usesOf(catalog.steps().get(1))).isEmpty();
+        assertThat(StepUsage.NOT_REQUESTED.usesOf(catalog.steps().get(0))).isEmpty();
+    }
+
+    @Test
     void readsFeatureFilesWrittenInAnotherGherkinLanguage() throws IOException {
         write(features, "cart.feature", """
                 # language: de
