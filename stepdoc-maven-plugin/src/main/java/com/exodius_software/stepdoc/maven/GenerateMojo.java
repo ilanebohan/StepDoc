@@ -59,6 +59,17 @@ public class GenerateMojo extends AbstractStepDocMojo {
     @Parameter(property = "stepdoc.showProblems", defaultValue = "true")
     private boolean showProblems;
 
+    /**
+     * Shows where the feature files use each step, and which steps they never use. The
+     * documents say nothing about usage when no feature file can be read.
+     */
+    @Parameter(property = "stepdoc.showUsage", defaultValue = "true")
+    private boolean showUsage;
+
+    /** Directories searched, recursively, for the {@code .feature} files read by {@code showUsage}. */
+    @Parameter(property = "stepdoc.featureDirectories", defaultValue = "${project.basedir}/src/test/resources")
+    private List<File> featureDirectories;
+
     /** CSS file appended to the default styles of the HTML page. */
     @Parameter(property = "stepdoc.htmlStylesheet")
     private File htmlStylesheet;
@@ -67,11 +78,13 @@ public class GenerateMojo extends AbstractStepDocMojo {
     protected void run(SourceSettings sources) throws IOException {
         DocumentationGenerator.Result result = new DocumentationGenerator().generate(
                 sources,
+                paths(featureDirectories),
                 new OutputSettings(outputDirectory.toPath(), fileName, outputFormats()),
                 renderOptions(sources.encoding()));
         for (Problem problem : result.catalog().problems()) {
             getLog().warn("StepDoc: " + problem.location() + " " + problem.message());
         }
+        logUsage(result.usage());
         getLog().info("StepDoc: " + result.catalog().steps().size() + " step(s) documented in "
                 + result.writtenFiles());
     }
@@ -87,6 +100,7 @@ public class GenerateMojo extends AbstractStepDocMojo {
         String extraCss = htmlStylesheet == null
                 ? ""
                 : TextFiles.read(htmlStylesheet.toPath(), encoding, "htmlStylesheet");
-        return new RenderOptions(title, GroupBy.fromName(groupBy), showSourceLocation, showProblems, extraCss);
+        return new RenderOptions(title, GroupBy.fromName(groupBy), showSourceLocation, showProblems, showUsage,
+                extraCss);
     }
 }

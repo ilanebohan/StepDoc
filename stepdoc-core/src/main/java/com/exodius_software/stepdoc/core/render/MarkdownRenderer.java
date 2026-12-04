@@ -9,10 +9,12 @@ import java.util.Map;
 
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
+import com.exodius_software.stepdoc.core.model.SourceLocation;
 import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepParameter;
 import com.exodius_software.stepdoc.core.render.CatalogLayout.Section;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 /**
  * GitHub Flavored Markdown, also understood by GitLab. Each section is a table;
@@ -23,14 +25,19 @@ final class MarkdownRenderer implements CatalogRenderer {
     private static final String LINE_BREAK = "<br>";
 
     @Override
-    public String render(StepCatalog catalog, RenderOptions options) {
+    public String render(StepCatalog catalog, StepUsage usage, RenderOptions options) {
         List<Section> sections = CatalogLayout.sections(catalog, options.groupBy());
         StringBuilder markdown = new StringBuilder();
         markdown.append("# ").append(singleLine(options.title())).append("\n\n");
-        markdown.append(CatalogLayout.summary(catalog, sections)).append("\n");
+        markdown.append(CatalogLayout.summary(catalog, sections));
+        String usageSummary = CatalogLayout.usageSummary(catalog, usage);
+        if (!usageSummary.isEmpty()) {
+            markdown.append(" ").append(usageSummary);
+        }
+        markdown.append("\n");
         Map<String, ParameterTypeDefinition> types = CatalogLayout.parameterTypesByName(catalog);
         for (Section section : sections) {
-            appendSection(markdown, section, options, types);
+            appendSection(markdown, section, usage, options, types);
         }
         if (!types.isEmpty()) {
             appendParameterTypes(markdown, types.values(), options);
@@ -41,13 +48,17 @@ final class MarkdownRenderer implements CatalogRenderer {
         return markdown.toString();
     }
 
-    private static void appendSection(StringBuilder markdown, Section section, RenderOptions options,
-                                      Map<String, ParameterTypeDefinition> types) {
+    private static void appendSection(StringBuilder markdown, Section section, StepUsage usage,
+                                      RenderOptions options, Map<String, ParameterTypeDefinition> types) {
         markdown.append("\n## ").append(singleLine(section.title())).append("\n\n");
         if (!section.subtitle().isEmpty()) {
             markdown.append(codeSpan(section.subtitle())).append("\n\n");
         }
         List<String> headers = new ArrayList<>(List.of("Keyword", "Step", "Description", "Parameters"));
+        boolean showsUsage = CatalogLayout.showsUsage(usage);
+        if (showsUsage) {
+            headers.add("Used");
+        }
         if (options.showSourceLocation()) {
             headers.add("Source");
         }
@@ -61,11 +72,25 @@ final class MarkdownRenderer implements CatalogRenderer {
                     step.parameters().stream()
                             .map(parameter -> parameter(step, parameter, types))
                             .collect(joining(LINE_BREAK))));
+            if (showsUsage) {
+                cells.add(usage.usesOf(step).map(MarkdownRenderer::uses).orElse(""));
+            }
             if (options.showSourceLocation()) {
                 cells.add(codeSpan(step.location().toString()));
             }
             markdown.append(row(cells));
         }
+    }
+
+    /** {@code 3 uses: `cart.feature` (2), `checkout.feature`}, or {@code Not used}. */
+    private static String uses(List<SourceLocation> uses) {
+        if (uses.isEmpty()) {
+            return CatalogLayout.usageLabel(uses);
+        }
+        return CatalogLayout.usageLabel(uses) + ": " + CatalogLayout.byFeature(uses).stream()
+                .map(feature -> codeSpan(feature.file())
+                        + (feature.lines().size() == 1 ? "" : " (" + feature.lines().size() + ")"))
+                .collect(joining(", "));
     }
 
     /** {@code **quantity** `{int}` number of copies (e.g. `1`, `12`)} */

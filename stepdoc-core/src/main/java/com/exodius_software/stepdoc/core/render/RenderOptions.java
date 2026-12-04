@@ -10,6 +10,8 @@ import java.util.Objects;
  * @param groupBy            how steps are split into sections
  * @param showSourceLocation adds a column with the file and line of each step
  * @param showProblems       adds a section listing what the parser could not handle
+ * @param showUsage          reads the feature files and shows where each step is used; the
+ *                           document says nothing about usage when they cannot be read
  * @param extraCss           CSS appended after the default HTML styles, empty for none
  */
 public record RenderOptions(
@@ -17,6 +19,7 @@ public record RenderOptions(
         GroupBy groupBy,
         boolean showSourceLocation,
         boolean showProblems,
+        boolean showUsage,
         String extraCss) {
 
     public static final String DEFAULT_TITLE = "Step catalog";
@@ -28,6 +31,6 @@ public record RenderOptions(
     }
 
     public static RenderOptions defaults() {
-        return new RenderOptions(DEFAULT_TITLE, GroupBy.CLASS, true, true, "");
+        return new RenderOptions(DEFAULT_TITLE, GroupBy.CLASS, true, true, true, "");
     }
 }

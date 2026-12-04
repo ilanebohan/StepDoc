@@ -19,6 +19,8 @@ import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepKind;
 import com.exodius_software.stepdoc.core.render.RenderOptions;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
+import com.exodius_software.stepdoc.core.usage.StepUsage.StepUses;
 
 class ConfluencePublisherTest {
 
@@ -81,6 +83,19 @@ class ConfluencePublisherTest {
             assertThat(page.body).contains("I remove a book").doesNotContain("I add a book");
             assertThat(confluence.versionMessages).containsExactly("Published by StepDoc");
             assertThat(confluence.properties.get(page.id)).isNotEqualTo(firstFingerprint);
+        }
+
+        @Test
+        void replacesItsContentWhenOnlyTheUsageChanged() throws Exception {
+            StepCatalog catalog = catalog("I add a book");
+            StepDefinition step = catalog.steps().get(0);
+            publisher.publish(catalog, usage(step), RenderOptions.defaults(), target("Bookshop steps", "", ""));
+
+            PublishResult result = publisher.publish(catalog, usage(step, new SourceLocation("cart.feature", 4)),
+                    RenderOptions.defaults(), target("Bookshop steps", "", ""));
+
+            assertThat(result.outcome()).isEqualTo(PublishResult.Outcome.UPDATED);
+            assertThat(confluence.pageTitled("Bookshop steps").body).contains("<th>Used</th>").contains("1 use");
         }
 
         @Test
@@ -151,6 +166,10 @@ class ConfluencePublisherTest {
                 .isInstanceOf(ConfluenceException.class)
                 .hasMessage("2 Confluence pages are titled 'Bookshop steps' in space SHOP:"
                         + " set pageId to say which one to publish to");
+    }
+
+    private static StepUsage usage(StepDefinition step, SourceLocation... uses) {
+        return new StepUsage(List.of(new StepUses(step, List.of(uses))), List.of(), List.of(), List.of(), "");
     }
 
     private static ConfluenceTarget target(String title, String parentTitle, String pageId) {

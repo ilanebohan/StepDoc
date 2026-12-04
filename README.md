@@ -113,6 +113,8 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 | `fileName` | `steps` | File name, without extension |
 | `showSourceLocation` | `true` | Adds the file and line of each step |
 | `showProblems` | `true` | Lists what could not be documented |
+| `showUsage` | `true` | Shows where the `.feature` files use each step, and which steps they never use |
+| `featureDirectories` | `src/test/resources` | Where the `.feature` files are, for `showUsage` |
 | `htmlStylesheet` | | CSS file added to the HTML page |
 
 **`check`**
@@ -139,7 +141,7 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 |---|---|---|
 | `confluence` | required | `baseUrl`, `spaceKey`, `title`, and optionally `type` (`cloud` or `data-center`), `parentTitle` (only used to create the page) and `pageId` |
 | `dryRun` | `false` | Writes the page body to `outputDirectory` without calling Confluence |
-| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+| `groupBy`, `showSourceLocation`, `showProblems`, `showUsage`, `featureDirectories` | as for `generate` | |
 
 The account comes from environment variables, never from the pom: `STEPDOC_CONFLUENCE_USER`
 (its email) and `STEPDOC_CONFLUENCE_TOKEN` (an Atlassian API token) for Cloud, a personal access

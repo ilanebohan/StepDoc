@@ -47,7 +47,7 @@ public class CheckMojo extends AbstractStepDocMojo {
     @Override
     protected void run(SourceSettings sources) throws IOException, MojoFailureException {
         Set<LintRule> enabledRules = enabledRules();
-        List<Path> featureRoots = featureDirectories.stream().map(File::toPath).toList();
+        List<Path> featureRoots = paths(featureDirectories);
         DocumentationChecker.Result result = new DocumentationChecker().check(sources, featureRoots, enabledRules);
         result.warnings().forEach(warning -> getLog().warn("StepDoc: " + warning));
 

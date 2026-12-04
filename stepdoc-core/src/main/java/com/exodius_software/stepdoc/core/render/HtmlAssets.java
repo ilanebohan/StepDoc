@@ -42,6 +42,9 @@ final class HtmlAssets {
             .parameters .name { font-weight: 600; }
             .examples, .matching { color: var(--muted); }
             .source { color: var(--muted); font-size: 13px; white-space: nowrap; }
+            .unused { color: var(--muted); font-style: italic; white-space: nowrap; }
+            .usage summary { cursor: pointer; white-space: nowrap; }
+            .usage ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
             .problems li { margin-bottom: 4px; }
             #no-match { color: var(--muted); }
             """;

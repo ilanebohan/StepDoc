@@ -11,7 +11,9 @@ import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
 
 import com.exodius_software.stepdoc.core.SourceSettings;
+import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.publish.ConfluenceException;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 /**
  * What every StepDoc goal shares: where the steps are, how to skip, and how errors
@@ -78,4 +80,18 @@ abstract class AbstractStepDocMojo extends AbstractMojo {
      * @throws IllegalArgumentException for an invalid setting
      */
     protected abstract void run(SourceSettings sources) throws IOException, MojoFailureException;
+
+    /** Says why usage is not shown, and what could not be matched against the feature files. */
+    protected void logUsage(StepUsage usage) {
+        if (!usage.notAnalyzedReason().isEmpty()) {
+            getLog().info("StepDoc: usage not shown: " + usage.notAnalyzedReason());
+        }
+        for (Problem problem : usage.problems()) {
+            getLog().warn("StepDoc: " + problem.location() + " " + problem.message());
+        }
+    }
+
+    protected static List<Path> paths(List<File> directories) {
+        return directories.stream().map(File::toPath).toList();
+    }
 }
