@@ -11,6 +11,8 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 
 - New format `confluence` for `generate`: the body of a Confluence page in storage format,
@@ -20,7 +22,8 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
   updated when the steps change, left alone otherwise. It only overwrites pages it published
   itself, unless `pageId` is given. The API token is read from `STEPDOC_CONFLUENCE_TOKEN`.
 - `publish` also works with Confluence Data Center and Server (`<type>data-center</type>`),
-  signing in with a personal access token.
+  signing in with a personal access token. Experimental: it is tested against the documented
+  API, not yet against a real Data Center site.
 
 ## [0.2.0] - 2026-11-26
 
