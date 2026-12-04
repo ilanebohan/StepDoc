@@ -21,6 +21,7 @@ import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.Type;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ExpressionSyntax;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
@@ -42,10 +43,12 @@ final class SourceFileScan {
      *
      * @param label      how a problem names it
      * @param methodName empty when it is not a method
-     * @param parameters empty when they cannot be read: where cucumber-java8 expects a lambda,
-     *                   Java also accepts a method reference or a variable
+     * @param parameters  empty when they cannot be read: where cucumber-java8 expects a lambda,
+     *                    Java also accepts a method reference or a variable
+     * @param deprecation that of the method, or of its class
      */
-    private record StepBody(String label, String methodName, Optional<NodeList<Parameter>> parameters) {
+    private record StepBody(String label, String methodName, Optional<NodeList<Parameter>> parameters,
+                            Optional<Deprecation> deprecation) {
     }
 
     /** Method of cucumber-java8 that declares a parameter type: name, regular expression, lambda. */
@@ -56,6 +59,7 @@ final class SourceFileScan {
     private final CucumberStepAnnotations annotationResolver;
     private final LambdaGlueTypes lambdaGlueTypes;
     private final StringConstants constants;
+    private final Deprecations deprecations;
     private final List<StepDefinition> steps = new ArrayList<>();
     private final List<ParameterTypeDefinition> parameterTypes = new ArrayList<>();
     private final List<Problem> problems = new ArrayList<>();
@@ -66,6 +70,7 @@ final class SourceFileScan {
         this.constants = constants;
         this.annotationResolver = CucumberStepAnnotations.of(unit);
         this.lambdaGlueTypes = LambdaGlueTypes.of(unit);
+        this.deprecations = Deprecations.of(unit, constants);
     }
 
     StepCatalog scan() {
@@ -89,7 +94,7 @@ final class SourceFileScan {
         MethodDocumentation documentation = MethodDocumentation.of(method, constants);
         checkStepDocParameterCount(method, documentation);
         StepBody body = new StepBody("method " + method.getNameAsString(), method.getNameAsString(),
-                Optional.of(method.getParameters()));
+                Optional.of(method.getParameters()), deprecations.of(method));
         for (StepAnnotation annotation : stepAnnotations) {
             Optional<Expression> expression = AnnotationValues.member(annotation.expression(), "value");
             addStep(annotation.keyword(), annotation.expression(), expression, body, documentation);
@@ -117,7 +122,8 @@ final class SourceFileScan {
 
     private void addLambdaStep(MethodCallExpr call, StepKeyword keyword) {
         Optional<NodeList<Parameter>> parameters = call.getArgument(1).toLambdaExpr().map(LambdaExpr::getParameters);
-        StepBody body = new StepBody("the " + keyword.keyword() + " lambda", "", parameters);
+        StepBody body = new StepBody("the " + keyword.keyword() + " lambda", "", parameters,
+                deprecations.ofEnclosingTypes(call));
         MethodDocumentation documentation =
                 MethodDocumentation.ofLambda(commentAbove(call), parameters.orElseGet(NodeList::new));
         addStep(keyword, call, Optional.of(call.getArgument(0)), body, documentation);
@@ -201,7 +207,8 @@ final class SourceFileScan {
                 parameters(body.parameters().orElseGet(NodeList::new), expressionTypes, documentation),
                 enclosingTypeOf(declaration).map(SourceFileScan::nameOf).orElse(""),
                 body.methodName(),
-                location));
+                location,
+                body.deprecation()));
     }
 
     /** Cucumber accepts exactly one argument per expression parameter, plus an optional data table or doc string. */

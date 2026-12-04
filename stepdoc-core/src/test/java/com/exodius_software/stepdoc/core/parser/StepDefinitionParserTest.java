@@ -8,11 +8,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ExpressionSyntax;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
@@ -725,4 +727,87 @@ class StepDefinitionParserTest {
             Files.writeString(file, content);
         }
     }
+
+    @Nested
+    class DeprecatedSteps {
+
+        @Test
+        void readsDeprecatedOnTheMethodWithItsSinceAndForRemoval() {
+            StepCatalog catalog = parse("""
+                    import io.cucumber.java.en.*;
+                    class CartSteps {
+                        /**
+                         * Empties the cart.
+                         *
+                         * @deprecated use {@code the cart is reset} instead
+                         */
+                        @Deprecated(since = "0.3", forRemoval = true)
+                        @Given("an empty cart") void emptyCart() {}
+
+                        @Given("a full cart") void fullCart() {}
+                    }
+                    """);
+
+            assertThat(catalog.steps()).extracting(StepDefinition::expression, StepDefinition::deprecation)
+                    .containsExactly(
+                            tuple("an empty cart", Optional.of(new Deprecation("use the cart is reset instead", "0.3", true))),
+                            tuple("a full cart", Optional.empty()));
+            assertThat(catalog.steps().get(0).description()).isEqualTo("Empties the cart.");
+        }
+
+        @Test
+        void acceptsTheJavadocTagAloneAndTheQualifiedAnnotation() {
+            StepCatalog catalog = parse("""
+                    import io.cucumber.java.en.*;
+                    class CartSteps {
+                        /** @deprecated no longer needed */
+                        @Given("an empty cart") void emptyCart() {}
+
+                        @java.lang.Deprecated
+                        @Given("a full cart") void fullCart() {}
+                    }
+                    """);
+
+            assertThat(catalog.steps()).extracting(step -> step.deprecation().orElseThrow()).containsExactly(
+                    new Deprecation("no longer needed", "", false),
+                    new Deprecation("", "", false));
+        }
+
+        @Test
+        void deprecatesEveryStepOfADeprecatedClassUnlessTheMethodSaysMore() {
+            StepCatalog catalog = parse("""
+                    import io.cucumber.java.en.*;
+                    /** @deprecated use CheckoutSteps */
+                    @Deprecated
+                    class CartSteps {
+                        @Given("an empty cart") void emptyCart() {}
+
+                        /** @deprecated use the reset step */
+                        @Given("a full cart") void fullCart() {}
+
+                        static class Nested {
+                            @Given("a nested cart") void nestedCart() {}
+                        }
+                    }
+                    """);
+
+            assertThat(catalog.steps()).extracting(step -> step.deprecation().orElseThrow().reason())
+                    .containsExactly("use CheckoutSteps", "use the reset step", "use CheckoutSteps");
+        }
+
+        @Test
+        void ignoresAnotherAnnotationNamedDeprecated() {
+            StepCatalog catalog = parse("""
+                    import io.cucumber.java.en.*;
+                    import shop.annotations.Deprecated;
+                    class CartSteps {
+                        @Deprecated
+                        @Given("an empty cart") void emptyCart() {}
+                    }
+                    """);
+
+            assertThat(catalog.steps().get(0).deprecation()).isEmpty();
+        }
+    }
 }
+

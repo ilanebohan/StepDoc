@@ -20,7 +20,8 @@ import com.exodius_software.stepdoc.core.util.Json;
  * holds every step in source order, every parameter type and every problem, whatever the
  * options ({@code title}, {@code groupBy}, {@code showSourceLocation} and {@code showProblems}
  * shape documents, not data). Enum values use the same names as the settings
- * ({@code cucumber-expression}, {@code data-table}). A step carries {@code usage} only when the
+ * ({@code cucumber-expression}, {@code data-table}). A step carries {@code deprecated} only
+ * when it is deprecated, and {@code usage} only when the
  * feature files were read and its expression could be matched. {@code formatVersion} changes when a field
  * is removed or changes meaning, so that a consumer can tell.
  */
@@ -57,6 +58,10 @@ final class JsonRenderer implements CatalogRenderer {
                 member("declaringClass", Json.quote(step.declaringClass())),
                 member("methodName", Json.quote(step.methodName())),
                 member("location", location(step.location()))));
+        step.deprecation().ifPresent(deprecation -> members.add(member("deprecated", object(List.of(
+                member("reason", Json.quote(deprecation.reason())),
+                member("since", Json.quote(deprecation.since())),
+                member("forRemoval", String.valueOf(deprecation.forRemoval())))))));
         usage.usesOf(step).ifPresent(uses -> members.add(member("usage", usage(uses))));
         return object(members);
     }

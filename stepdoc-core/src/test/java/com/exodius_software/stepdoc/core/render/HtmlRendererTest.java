@@ -1,6 +1,7 @@
 package com.exodius_software.stepdoc.core.render;
 
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalog;
+import static com.exodius_software.stepdoc.core.render.TestSteps.deprecated;
 import static com.exodius_software.stepdoc.core.render.TestSteps.expressionParameter;
 import static com.exodius_software.stepdoc.core.render.TestSteps.step;
 import static com.exodius_software.stepdoc.core.render.TestSteps.usage;
@@ -115,5 +116,21 @@ class HtmlRendererTest {
                 .contains("<td><span class=\"unused\">Not used</span></td>")
                 .doesNotContain("<name>");
         assertThat(renderer.render(catalog(used), RenderOptions.defaults())).doesNotContain("<th>Used</th>");
+    }
+
+    @Test
+    void marksADeprecatedStepWithABadgeAndStrikesItsText() {
+        StepDefinition removed = deprecated(step(StepKind.GIVEN, "an empty cart", "Empties the cart.",
+                "shop.CartSteps", 3), "use <reset> instead", "0.3", true);
+        StepDefinition tagged = deprecated(step(StepKind.GIVEN, "a full cart", "shop.CartSteps", 4), "", "", false);
+
+        String html = renderer.render(catalog(removed, tagged), RenderOptions.defaults());
+
+        assertThat(html)
+                .contains("<tr class=\"deprecated\"><td>")
+                .contains("<td><p class=\"deprecation\"><span class=\"badge-deprecated\">Deprecated</span>"
+                        + " (since 0.3, removal planned) use &lt;reset&gt; instead</p><p>Empties the cart.</p></td>")
+                .contains("<td><p class=\"deprecation\"><span class=\"badge-deprecated\">Deprecated</span></p></td>")
+                .contains(".deprecated .expression { text-decoration: line-through; }");
     }
 }

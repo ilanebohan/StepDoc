@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -76,7 +77,9 @@ final class ConfluenceStorageRenderer implements CatalogRenderer {
                                    RenderOptions options, Map<String, ParameterTypeDefinition> types) {
         xml.append("<tr><td>").append(escape(step.keyword())).append("</td>")
                 .append("<td><code>").append(escape(step.expression())).append("</code></td>")
-                .append("<td>").append(paragraphs(step.description())).append("</td>")
+                .append("<td>");
+        step.deprecation().ifPresent(deprecation -> appendDeprecation(xml, deprecation));
+        xml.append(paragraphs(step.description())).append("</td>")
                 .append("<td>");
         if (!step.parameters().isEmpty()) {
             xml.append("<ul>");
@@ -93,6 +96,20 @@ final class ConfluenceStorageRenderer implements CatalogRenderer {
             xml.append("<td><code>").append(escape(step.location().toString())).append("</code></td>");
         }
         xml.append("</tr>\n");
+    }
+
+    /** A yellow DEPRECATED status, then what the annotation and the {@code @deprecated} tag say. */
+    private static void appendDeprecation(StringBuilder xml, Deprecation deprecation) {
+        xml.append("<p><ac:structured-macro ac:name=\"status\"><ac:parameter ac:name=\"colour\">Yellow")
+                .append("</ac:parameter><ac:parameter ac:name=\"title\">DEPRECATED</ac:parameter></ac:structured-macro>");
+        String details = CatalogLayout.deprecationDetails(deprecation);
+        if (!details.isEmpty()) {
+            xml.append(" (").append(escape(details)).append(")");
+        }
+        if (!deprecation.reason().isEmpty()) {
+            xml.append(" ").append(escape(deprecation.reason()).replace("\n", "<br />"));
+        }
+        xml.append("</p>");
     }
 
     /** {@code Not used} in italics, or an expand macro titled with the count, listing the feature files. */

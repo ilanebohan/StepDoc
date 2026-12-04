@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -68,7 +69,7 @@ final class MarkdownRenderer implements CatalogRenderer {
             List<String> cells = new ArrayList<>(List.of(
                     step.keyword(),
                     codeSpan(step.expression()),
-                    text(step.description()),
+                    description(step),
                     step.parameters().stream()
                             .map(parameter -> parameter(step, parameter, types))
                             .collect(joining(LINE_BREAK))));
@@ -80,6 +81,26 @@ final class MarkdownRenderer implements CatalogRenderer {
             }
             markdown.append(row(cells));
         }
+    }
+
+    /** {@code **Deprecated** (since 0.3): use the reset step<br>Empties the cart.} */
+    private static String description(StepDefinition step) {
+        if (step.deprecation().isEmpty()) {
+            return text(step.description());
+        }
+        Deprecation deprecation = step.deprecation().get();
+        StringBuilder cell = new StringBuilder("**Deprecated**");
+        String details = CatalogLayout.deprecationDetails(deprecation);
+        if (!details.isEmpty()) {
+            cell.append(" (").append(details).append(")");
+        }
+        if (!deprecation.reason().isEmpty()) {
+            cell.append(": ").append(text(deprecation.reason()));
+        }
+        if (!step.description().isEmpty()) {
+            cell.append(LINE_BREAK).append(text(step.description()));
+        }
+        return cell.toString();
     }
 
     /** {@code 3 uses: `cart.feature` (2), `checkout.feature`}, or {@code Not used}. */

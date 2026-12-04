@@ -14,6 +14,7 @@ New here? The [user guide](docs/user-guide.md) covers everything, step by step.
    recognised (`io.cucumber.java.en`, `io.cucumber.java.de`, ...), and so are steps written
    as lambdas (`cucumber-java8`).
 2. Each step is described by its Javadoc. `@StepDoc` is optional, for example values.
+   A step marked `@Deprecated` (or `@deprecated` in its Javadoc) is shown as deprecated, with its reason.
 3. `stepdoc:generate` writes the catalog in Markdown and HTML.
    `stepdoc:check` fails the build when a step is not documented, or not used by any feature file.
 

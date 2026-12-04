@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import org.junit.jupiter.api.Test;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -254,4 +255,21 @@ class LambdaStepsTest {
                 "Parameter type 'size' cannot be read from the scanned sources, it was ignored",
                 "Parameter type 'Names.ISBN' cannot be read from the scanned sources, it was ignored");
     }
+
+    @Test
+    void deprecatesALambdaStepOnlyThroughItsClass() {
+        StepCatalog catalog = new StepDefinitionParser().parseSource("CartSteps.java", """
+                import io.cucumber.java8.En;
+                @Deprecated(since = "0.3")
+                class CartSteps implements En {
+                    CartSteps() {
+                        Given("an empty cart", () -> {});
+                    }
+                }
+                """);
+
+        assertThat(catalog.steps()).singleElement().satisfies(step -> assertThat(step.deprecation())
+                .contains(new Deprecation("", "0.3", false)));
+    }
 }
+

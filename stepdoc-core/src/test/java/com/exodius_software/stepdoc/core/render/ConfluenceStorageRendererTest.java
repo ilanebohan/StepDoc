@@ -1,6 +1,7 @@
 package com.exodius_software.stepdoc.core.render;
 
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalog;
+import static com.exodius_software.stepdoc.core.render.TestSteps.deprecated;
 import static com.exodius_software.stepdoc.core.render.TestSteps.catalogWithProblem;
 import static com.exodius_software.stepdoc.core.render.TestSteps.expressionParameter;
 import static com.exodius_software.stepdoc.core.render.TestSteps.step;
@@ -164,5 +165,19 @@ class ConfluenceStorageRendererTest {
                         + "</ac:structured-macro></td>")
                 .contains("<td><em>Not used</em></td>");
         assertThat(renderer.render(catalog(used), RenderOptions.defaults())).doesNotContain("<th>Used</th>");
+    }
+
+    @Test
+    void marksADeprecatedStepWithAStatus() throws Exception {
+        StepDefinition removed = deprecated(step(StepKind.GIVEN, "an empty cart", "Empties the cart.",
+                "shop.CartSteps", 3), "use <reset> instead", "0.3", true);
+        StepDefinition tagged = deprecated(step(StepKind.GIVEN, "a full cart", "shop.CartSteps", 4), "", "", false);
+
+        String xml = renderer.render(catalog(removed, tagged), RenderOptions.defaults());
+
+        parse(xml);
+        assertThat(xml).contains("<td><p><ac:structured-macro ac:name=\"status\"><ac:parameter ac:name=\"colour\">"
+                + "Yellow</ac:parameter><ac:parameter ac:name=\"title\">DEPRECATED</ac:parameter></ac:structured-macro>"
+                + " (since 0.3, removal planned) use &lt;reset&gt; instead</p><p>Empties the cart.</p></td>");
     }
 }

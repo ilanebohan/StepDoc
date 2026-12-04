@@ -2,7 +2,9 @@ package com.exodius_software.stepdoc.core.render;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ExpressionSyntax;
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -47,6 +49,13 @@ final class TestSteps {
 
     static StepCatalog catalogWithProblem(String file, int line, String message, StepDefinition... steps) {
         return new StepCatalog(List.of(steps), List.of(new Problem(new SourceLocation(file, line), message)));
+    }
+
+    /** The same step, deprecated. */
+    static StepDefinition deprecated(StepDefinition step, String reason, String since, boolean forRemoval) {
+        return new StepDefinition(step.keyword(), step.kind(), step.expression(), step.syntax(), step.description(),
+                step.parameters(), step.declaringClass(), step.methodName(), step.location(),
+                Optional.of(new Deprecation(reason, since, forRemoval)));
     }
 
     /** Where the feature files use one step. */
