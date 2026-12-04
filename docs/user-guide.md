@@ -9,7 +9,8 @@ how to generate the catalog, how to check it in your build, and what each messag
 - [Document your steps](#document-your-steps)
 - [Generate the catalog](#generate-the-catalog)
 - [Check the documentation](#check-the-documentation)
-- [Settings shared by both goals](#settings-shared-by-both-goals)
+- [Publish to Confluence](#publish-to-confluence)
+- [Settings shared by all goals](#settings-shared-by-all-goals)
 - [Messages and how to fix them](#messages-and-how-to-fix-them)
 - [Limits](#limits)
 
@@ -55,7 +56,7 @@ your step definitions:
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
 </plugin>
 ```
 
@@ -66,7 +67,7 @@ sources, so it adds nothing to what you ship:
 <dependency>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-annotations</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -182,13 +183,20 @@ This writes `target/stepdoc/steps.md` and `target/stepdoc/steps.html`. A step lo
 - The **HTML** page is a single file with no external resource: open it locally, attach it to
   a build, or publish it anywhere. It has a filter box and follows the light or dark theme of
   the reader.
-- When StepDoc could not document something, such as a file it could not read, both list it in
+- The **Confluence** file (`steps.confluence.xml`) is the body of a Confluence page in storage
+  format, the format of the Confluence REST API. It starts with a notice saying the page is
+  generated, and leaves the title out, since Confluence shows the page title itself.
+- The **JSON** file (`steps.json`) is the catalog as data, for your own tools: every step in
+  source order with its parameters, the parameter types and the problems. Layout settings
+  (`title`, `groupBy`, `showSourceLocation`, `showProblems`) do not apply to it. Its
+  `formatVersion` field changes if a field is ever removed or changes meaning.
+- When StepDoc could not document something, such as a file it could not read, every format lists it in
   a **Problems** section at the end. `generate` never fails the build for that: failing is
   the job of `check`.
 
 | Setting | Default | |
 |---|---|---|
-| `formats` | `markdown,html` | What to write: `markdown`, `html` or both |
+| `formats` | `markdown,html` | What to write, comma-separated: `markdown`, `html`, `confluence`, `json` |
 | `title` | `Step catalog` | Title of the document |
 | `groupBy` | `class` | `class`: one section per step class, steps ordered Given, When, Then.<br>`keyword`: one section per keyword, steps in source order |
 | `outputDirectory` | `target/stepdoc` | Where the files are written |
@@ -203,7 +211,7 @@ Set them in the plugin configuration, or on the command line with `-Dstepdoc.<se
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <configuration>
         <title>Bookshop steps</title>
         <formats>html</formats>
@@ -311,7 +319,98 @@ On an existing project, the first `check` usually reports a lot. A way to get th
 4. Finish with `unused-step` and `undefined-step`, once you have agreed on what to do with
    unused steps and with scenarios written ahead of their steps.
 
-## Settings shared by both goals
+## Publish to Confluence
+
+`stepdoc:publish` sends the catalog to one page of Confluence, Cloud or Data Center: it creates the page the
+first time, replaces its content when your steps change, and does nothing when they did not, so
+running it from every CI build adds no empty versions. It is bound to no phase: a build only
+publishes when you ask for it.
+
+```xml
+<configuration>
+    <confluence>
+        <baseUrl>https://bookshop.atlassian.net/wiki</baseUrl>
+        <spaceKey>BOOK</spaceKey>
+        <title>Bookshop step catalog</title>
+        <parentTitle>Test documentation</parentTitle>
+    </confluence>
+</configuration>
+```
+
+```shell
+export STEPDOC_CONFLUENCE_USER=ana@bookshop.test
+export STEPDOC_CONFLUENCE_TOKEN=<an API token of that account>
+mvn stepdoc:publish
+mvn stepdoc:publish -Dstepdoc.publish.dryRun=true   # writes target/stepdoc/steps.confluence.xml, sends nothing
+```
+
+Create the token in the security settings of your Atlassian account. It never goes in the
+pom: StepDoc only reads it from the environment, and never prints it.
+
+| Setting | Default | |
+|---|---|---|
+| `confluence` / `type` | `cloud` | `cloud`, or `data-center` for a Confluence your company hosts (Data Center or Server) |
+| `confluence` / `baseUrl` | required | Your site: with `/wiki` on Cloud, with its context path if it has one on Data Center (`https://wiki.bookshop.test/confluence`). HTTPS only, except `http://localhost` for a test site |
+| `confluence` / `spaceKey` | required | Key of the space |
+| `confluence` / `title` | required | Title of the page. StepDoc finds the page by this exact title in the space |
+| `confluence` / `parentTitle` | root of the space | Page to create it under. Only used when the page is created: StepDoc never moves a page |
+| `confluence` / `pageId` | | Id of the page, see below |
+| `dryRun` | `false` | Writes the page body to `outputDirectory` and says where it would go, without calling Confluence or needing a token |
+| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+
+**StepDoc only overwrites its own pages.** Each page it publishes carries a hidden marker (a
+content property named `stepdoc-fingerprint`). If a page with your title exists but has no
+marker, someone else wrote it: StepDoc stops and leaves it untouched. To publish over it
+anyway, or to keep publishing to a page that was renamed, give its id in `pageId` (the number
+in the address of the page).
+
+The page starts with a notice saying it is generated. Changes made by hand are lost at the next
+publication, but Confluence keeps them in the page history.
+
+### Confluence Data Center
+
+> **Experimental.** Data Center support follows the documented REST API but has not yet been
+> tried on a real Data Center site. Try it with `dryRun`, then on a test space, and
+> [open an issue](https://github.com/ilanebohan/StepDoc/issues) if something goes wrong.
+
+For a Confluence hosted by your company, set `<type>data-center</type>` and sign in with a
+personal access token, created from your Confluence profile (Personal Access Tokens,
+Confluence 7.9 or later):
+
+```xml
+<confluence>
+    <type>data-center</type>
+    <baseUrl>https://wiki.bookshop.test</baseUrl>
+    <spaceKey>BOOK</spaceKey>
+    <title>Bookshop step catalog</title>
+</confluence>
+```
+
+```shell
+export STEPDOC_CONFLUENCE_TOKEN=<your personal access token>
+mvn stepdoc:publish
+```
+
+Leave `STEPDOC_CONFLUENCE_USER` unset: the token alone is sent as a bearer token. On an older
+Confluence without personal access tokens, set `STEPDOC_CONFLUENCE_USER` to your user name and
+`STEPDOC_CONFLUENCE_TOKEN` to your password.
+
+Behind a company network, StepDoc uses the proxy and the certificates of the Java that runs
+Maven. If publishing fails with a connection or certificate error:
+
+- **Proxy**: pass it to Java, for example in `.mvn/jvm.config` or `MAVEN_OPTS`:
+  `-Dhttps.proxyHost=proxy.bookshop.test -Dhttps.proxyPort=8080 -Dhttp.nonProxyHosts=*.bookshop.test`.
+  The `<proxies>` of `settings.xml` only apply to downloads made by Maven itself.
+- **Company certificate**: when Confluence uses a certificate signed by your company, add that
+  authority to a truststore and point Java to it:
+  `-Djavax.net.ssl.trustStore=/path/to/truststore.jks -Djavax.net.ssl.trustStorePassword=...`.
+
+Publishing stops the build with a message when the token is refused (401), the account cannot
+see or edit the space (403), the space or the parent page does not exist, several pages have
+the same title, or the page changed during the publication (409, run it again). Rate limits and
+server errors are retried three times.
+
+## Settings shared by all goals
 
 | Setting | Default | |
 |---|---|---|
@@ -373,7 +472,7 @@ Warnings of `check`, printed for each rule that reads feature files (`unused-ste
 | `Rule unused-step was skipped: some feature files could not be parsed` | Fix the files reported just above as `source-problem` |
 
 Configuration errors stop the build at once and say which setting is wrong, for example
-`Unknown format 'pdf', expected one of: markdown, html` or
+`Unknown format 'pdf', expected one of: markdown, html, confluence, json` or
 `htmlStylesheet points to .../style.css, which does not exist`.
 
 ## Limits

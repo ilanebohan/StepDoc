@@ -17,9 +17,15 @@
             <plugin>
                 <groupId>com.exodius-software.stepdoc</groupId>
                 <artifactId>stepdoc-maven-plugin</artifactId>
-                <version>0.2.0</version>
+                <version>0.3.0</version>
                 <configuration>
                     <title>Bookshop steps</title>
+                    <!-- Used by stepdoc:publish only. Fictional site: run it with -Dstepdoc.publish.dryRun=true. -->
+                    <confluence>
+                        <baseUrl>https://bookshop.atlassian.net/wiki</baseUrl>
+                        <spaceKey>BOOK</spaceKey>
+                        <title>Bookshop step catalog</title>
+                    </confluence>
                 </configuration>
             </plugin>
         </plugins>

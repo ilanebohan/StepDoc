@@ -31,8 +31,9 @@ Packages of `stepdoc-core` (under `com.exodius_software.stepdoc.core`):
 | `render` | Layout decisions and the output formats | `OutputFormat`, `RenderOptions`, `GroupBy`, `CatalogRenderer` |
 | `usage` | Feature file reading, matching of steps and step definitions | `StepUsageAnalyzer`, `StepUsage` |
 | `lint` | Documentation rules | `CatalogLinter`, `LintRule`, `Violation` |
-| `util` | Shared helpers | `EnumNames`, `FileTree`, `TextFiles`, `Whitespace` (internal, public for technical reasons) |
-| (root) | `DocumentationGenerator` and `DocumentationChecker`: what a build tool calls | themselves |
+| `publish` | Publication of the catalog to a Confluence page, over the REST API v2 of Cloud or v1 of Data Center | `ConfluencePublisher`, `ConfluenceTarget`, `ConfluenceCredentials`, `PublishResult`, `ConfluenceException` |
+| `util` | Shared helpers | `EnumNames`, `FileTree`, `Json`, `TextFiles`, `Whitespace` (internal, public for technical reasons) |
+| (root) | `DocumentationGenerator`, `DocumentationChecker` and `DocumentationPublisher`: what a build tool calls | themselves |
 
 ## Design decisions
 
@@ -112,6 +113,12 @@ error mapping). Core never depends on Maven, so another build tool can reuse it.
 
 **A self-contained HTML page.** Styles and script are inlined and nothing is loaded from the
 network: the file works offline and can be published as is.
+
+**Publishing without a new dependency.** `publish` talks to Confluence with the HTTP client of
+the JDK and reads its answers with `util.Json`, a small parser of its own: no HTTP or JSON library
+enters the builds StepDoc runs in. A published page carries a content property holding a
+fingerprint of its body. It avoids a new version when nothing changed, and marks the page as
+StepDoc's: a page found by its title without it is never overwritten.
 
 ## Recipes
 

@@ -17,6 +17,6 @@ class OutputFormatTest {
     void rejectsAnUnknownNameListingTheValidOnes() {
         assertThatThrownBy(() -> OutputFormat.fromName("pdf"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Unknown format 'pdf', expected one of: markdown, html");
+                .hasMessage("Unknown format 'pdf', expected one of: markdown, html, confluence, json");
     }
 }

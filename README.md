@@ -50,7 +50,7 @@ StepDoc is on Maven Central. Add the plugin to the `pom.xml` of your test projec
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
 </plugin>
 ```
 
@@ -60,7 +60,7 @@ To use `@StepDoc`, add the annotations too. It only exists in your sources, so t
 <dependency>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-annotations</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -70,6 +70,7 @@ To use `@StepDoc`, add the annotations too. It only exists in your sources, so t
 ```shell
 mvn stepdoc:generate   # writes target/stepdoc/steps.md and steps.html
 mvn stepdoc:check      # fails the build if a step is undocumented, duplicated, unused, undefined or ambiguous
+mvn stepdoc:publish    # publishes the catalog to a Confluence page, Cloud or Data Center (never bound to a phase)
 ```
 
 To run both on every build, add an execution to the plugin:
@@ -92,7 +93,7 @@ with `-Dstepdoc.<setting>=<value>`, e.g. `-Dstepdoc.formats=html`.
 
 The [user guide](docs/user-guide.md) explains each setting, each rule and each message in detail.
 
-**Both goals**
+**All goals**
 
 | Setting | Default | |
 |---|---|---|
@@ -105,7 +106,7 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 
 | Setting | Default | |
 |---|---|---|
-| `formats` | `markdown,html` | `markdown`, `html` or both |
+| `formats` | `markdown,html` | Any of `markdown`, `html`, `confluence`, `json`, comma-separated |
 | `title` | `Step catalog` | Document title |
 | `groupBy` | `class` | One section per `class`, or per `keyword` (Given, When, Then...) |
 | `outputDirectory` | `target/stepdoc` | Where files are written |
@@ -131,6 +132,18 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 | `undefined-step` | A step of a `.feature` file has no step definition |
 | `ambiguous-step` | A step of a `.feature` file matches several step definitions |
 | `source-problem` | A file cannot be read, or a step and its method disagree on parameters |
+
+**`publish`**
+
+| Setting | Default | |
+|---|---|---|
+| `confluence` | required | `baseUrl`, `spaceKey`, `title`, and optionally `type` (`cloud` or `data-center`), `parentTitle` (only used to create the page) and `pageId` |
+| `dryRun` | `false` | Writes the page body to `outputDirectory` without calling Confluence |
+| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+
+The account comes from environment variables, never from the pom: `STEPDOC_CONFLUENCE_USER`
+(its email) and `STEPDOC_CONFLUENCE_TOKEN` (an Atlassian API token) for Cloud, a personal access
+token in `STEPDOC_CONFLUENCE_TOKEN` for Data Center.
 
 `unused-step`, `undefined-step` and `ambiguous-step` match the steps of your feature files
 against your step definitions the way Cucumber does: any Gherkin language, scenario outlines
