@@ -158,7 +158,7 @@ final class HttpConfluenceClient implements ConfluenceClient {
                 if (!retryable(response.statusCode()) || attempt == MAX_RETRIES) {
                     return response;
                 }
-                sleeper.sleep(waitBeforeRetry(response));
+                sleeper.sleep(waitBeforeRetry(response.headers().firstValue("Retry-After")));
             }
         } catch (IOException e) {
             throw new ConfluenceException("Cannot reach Confluence at " + apiUrl + ": " + e.getMessage(), e);
@@ -172,15 +172,22 @@ final class HttpConfluenceClient implements ConfluenceClient {
         return status == 429 || status >= 500;
     }
 
-    private static Duration waitBeforeRetry(HttpResponse<String> response) {
-        Optional<String> retryAfter = response.headers().firstValue("Retry-After");
-        try {
-            Duration asked = retryAfter.map(seconds -> Duration.ofSeconds(Long.parseLong(seconds.trim())))
-                    .orElse(DEFAULT_WAIT);
-            return asked.compareTo(MAX_WAIT) > 0 ? MAX_WAIT : asked;
-        } catch (NumberFormatException e) { // an HTTP date: not worth parsing for a few seconds
+    /**
+     * The delay asked by {@code Retry-After} in seconds, kept between 0 and {@link #MAX_WAIT}.
+     * Anything else (missing, an HTTP date, garbage) waits {@link #DEFAULT_WAIT}: not worth
+     * parsing for a few seconds.
+     */
+    static Duration waitBeforeRetry(Optional<String> retryAfter) {
+        if (retryAfter.isEmpty()) {
             return DEFAULT_WAIT;
         }
+        long seconds;
+        try {
+            seconds = Long.parseLong(retryAfter.get().trim());
+        } catch (NumberFormatException e) {
+            return DEFAULT_WAIT;
+        }
+        return Duration.ofSeconds(Math.max(0, Math.min(seconds, MAX_WAIT.toSeconds())));
     }
 
     private static Map<String, Object> answer(String method, String path, HttpResponse<String> response)

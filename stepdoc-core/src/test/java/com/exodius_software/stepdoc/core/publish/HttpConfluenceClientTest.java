@@ -170,6 +170,18 @@ class HttpConfluenceClientTest {
     }
 
     @Test
+    void waitsTheDefaultDelayWhenRetryAfterIsNotANumberOfSeconds() {
+        assertThat(HttpConfluenceClient.waitBeforeRetry(Optional.of("Fri, 04 Dec 2026 12:00:00 GMT")))
+                .isEqualTo(Duration.ofSeconds(2));
+        assertThat(HttpConfluenceClient.waitBeforeRetry(Optional.empty())).isEqualTo(Duration.ofSeconds(2));
+    }
+
+    @Test
+    void neverWaitsANegativeDelay() {
+        assertThat(HttpConfluenceClient.waitBeforeRetry(Optional.of("-5"))).isEqualTo(Duration.ZERO);
+    }
+
+    @Test
     void explainsRefusedCredentialsWithoutShowingTheToken() {
         answer(401, "{\"message\":\"Unauthorized\"}");
 
