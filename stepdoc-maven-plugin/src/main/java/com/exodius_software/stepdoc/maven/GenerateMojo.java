@@ -38,7 +38,7 @@ public class GenerateMojo extends AbstractStepDocMojo {
 
     /**
      * Formats to generate, comma-separated: {@code markdown}, {@code html}, {@code confluence}
-     * (the body of a Confluence page in storage format).
+     * (the body of a Confluence page in storage format), {@code json} (the catalog as data).
      */
     @Parameter(property = "stepdoc.formats", defaultValue = "markdown,html")
     private List<String> formats;

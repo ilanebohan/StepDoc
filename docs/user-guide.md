@@ -185,13 +185,17 @@ This writes `target/stepdoc/steps.md` and `target/stepdoc/steps.html`. A step lo
 - The **Confluence** file (`steps.confluence.xml`) is the body of a Confluence page in storage
   format, the format of the Confluence REST API. It starts with a notice saying the page is
   generated, and leaves the title out, since Confluence shows the page title itself.
+- The **JSON** file (`steps.json`) is the catalog as data, for your own tools: every step in
+  source order with its parameters, the parameter types and the problems. Layout settings
+  (`title`, `groupBy`, `showSourceLocation`, `showProblems`) do not apply to it. Its
+  `formatVersion` field changes if a field is ever removed or changes meaning.
 - When StepDoc could not document something, such as a file it could not read, every format lists it in
   a **Problems** section at the end. `generate` never fails the build for that: failing is
   the job of `check`.
 
 | Setting | Default | |
 |---|---|---|
-| `formats` | `markdown,html` | What to write, comma-separated: `markdown`, `html`, `confluence` |
+| `formats` | `markdown,html` | What to write, comma-separated: `markdown`, `html`, `confluence`, `json` |
 | `title` | `Step catalog` | Title of the document |
 | `groupBy` | `class` | `class`: one section per step class, steps ordered Given, When, Then.<br>`keyword`: one section per keyword, steps in source order |
 | `outputDirectory` | `target/stepdoc` | Where the files are written |
@@ -376,7 +380,7 @@ Warnings of `check`, printed for each rule that reads feature files (`unused-ste
 | `Rule unused-step was skipped: some feature files could not be parsed` | Fix the files reported just above as `source-problem` |
 
 Configuration errors stop the build at once and say which setting is wrong, for example
-`Unknown format 'pdf', expected one of: markdown, html, confluence` or
+`Unknown format 'pdf', expected one of: markdown, html, confluence, json` or
 `htmlStylesheet points to .../style.css, which does not exist`.
 
 ## Limits

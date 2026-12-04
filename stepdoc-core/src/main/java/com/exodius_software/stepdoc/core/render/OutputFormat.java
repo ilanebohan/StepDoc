@@ -8,7 +8,9 @@ public enum OutputFormat {
     MARKDOWN("md", new MarkdownRenderer()),
     HTML("html", new HtmlRenderer()),
     /** The body of a Confluence page in storage format, ready for the Confluence REST API. */
-    CONFLUENCE("confluence.xml", new ConfluenceStorageRenderer());
+    CONFLUENCE("confluence.xml", new ConfluenceStorageRenderer()),
+    /** The whole catalog as data, for other tools. */
+    JSON("json", new JsonRenderer());
 
     private final String fileExtension;
     private final CatalogRenderer renderer;

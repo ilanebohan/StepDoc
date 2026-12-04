@@ -15,6 +15,7 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 - New format `confluence` for `generate`: the body of a Confluence page in storage format,
   written to `steps.confluence.xml`.
+- New format `json` for `generate`: the whole catalog as data, written to `steps.json`.
 
 ## [0.2.0] - 2026-11-26
 
