@@ -2,6 +2,7 @@ package com.exodius_software.stepdoc.core.usage;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -14,7 +15,8 @@ import com.exodius_software.stepdoc.core.model.StepDefinition;
  * every feature file could be read. Otherwise the three lists are empty and
  * {@code notAnalyzedReason} says why.
  *
- * @param unusedSteps       step definitions that no feature file uses, in catalog order
+ * @param stepUses          where each step definition is used, in catalog order; a definition
+ *                          whose expression cannot be matched is left out, since its usage is unknown
  * @param undefinedSteps    steps of feature files that no step definition implements, each
  *                          reported once, in the order they were found
  * @param ambiguousSteps    steps of feature files that several step definitions implement,
@@ -24,11 +26,27 @@ import com.exodius_software.stepdoc.core.model.StepDefinition;
  * @param notAnalyzedReason why usage could not be determined, empty when it was
  */
 public record StepUsage(
-        List<StepDefinition> unusedSteps,
+        List<StepUses> stepUses,
         List<UndefinedStep> undefinedSteps,
         List<AmbiguousStep> ambiguousSteps,
         List<Problem> problems,
         String notAnalyzedReason) {
+
+    /**
+     * Where a step definition is used. One use is one step line of a feature file: a line of a
+     * background or of a scenario outline counts once, however many scenarios or examples run it.
+     *
+     * @param step      the step definition
+     * @param locations the lines that use it, relative to their feature directory, sorted by file
+     *                  then line; empty when no feature file uses it
+     */
+    public record StepUses(StepDefinition step, List<SourceLocation> locations) {
+
+        public StepUses {
+            Objects.requireNonNull(step, "step");
+            locations = List.copyOf(locations);
+        }
+    }
 
     /**
      * A step of a feature file that no step definition implements.
@@ -65,11 +83,24 @@ public record StepUsage(
     public static final StepUsage NOT_REQUESTED = new StepUsage(List.of(), List.of(), List.of(), List.of(), "");
 
     public StepUsage {
-        unusedSteps = List.copyOf(unusedSteps);
+        stepUses = List.copyOf(stepUses);
         undefinedSteps = List.copyOf(undefinedSteps);
         ambiguousSteps = List.copyOf(ambiguousSteps);
         problems = List.copyOf(problems);
         Objects.requireNonNull(notAnalyzedReason, "notAnalyzedReason");
+    }
+
+    /** Step definitions that no feature file uses, in catalog order. */
+    public List<StepDefinition> unusedSteps() {
+        return stepUses.stream().filter(uses -> uses.locations().isEmpty()).map(StepUses::step).toList();
+    }
+
+    /**
+     * Where {@code step} is used: empty when usage was not analyzed, or when the expression of
+     * {@code step} cannot be matched.
+     */
+    public Optional<List<SourceLocation>> usesOf(StepDefinition step) {
+        return stepUses.stream().filter(uses -> uses.step().equals(step)).findFirst().map(StepUses::locations);
     }
 
     static StepUsage notAnalyzed(String reason, List<Problem> problems) {

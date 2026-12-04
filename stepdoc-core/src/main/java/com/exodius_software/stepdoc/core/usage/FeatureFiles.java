@@ -6,8 +6,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -42,11 +44,13 @@ final class FeatureFiles {
     }
 
     /**
-     * @param steps     distinct steps with the place each one first appears, in the order found
+     * @param steps     distinct steps with every line that runs them, both in the order found: a
+     *                  background line run by several scenarios, or an outline line run by several
+     *                  examples with the same text, appears once
      * @param fileCount number of feature files found, parsable or not
      * @param problems  one per parse error
      */
-    record Scan(Map<FeatureStep, SourceLocation> steps, int fileCount, List<Problem> problems) {
+    record Scan(Map<FeatureStep, Set<SourceLocation>> steps, int fileCount, List<Problem> problems) {
     }
 
     private static final String FEATURE_EXTENSION = ".feature";
@@ -61,7 +65,7 @@ final class FeatureFiles {
                 .includeGherkinDocument(true)
                 .includePickles(true)
                 .build();
-        Map<FeatureStep, SourceLocation> steps = new LinkedHashMap<>();
+        Map<FeatureStep, Set<SourceLocation>> steps = new LinkedHashMap<>();
         List<Problem> problems = new ArrayList<>();
         int fileCount = 0;
         for (Path directory : directories) {
@@ -72,9 +76,10 @@ final class FeatureFiles {
                     envelope.getGherkinDocument().flatMap(GherkinDocument::getFeature)
                             .ifPresent(feature -> writtenSteps(feature).forEach(step ->
                                     lineByStepId.put(step.getId(), Math.toIntExact(step.getLocation().getLine()))));
-                    envelope.getPickle().ifPresent(pickle -> pickle.getSteps().forEach(step -> steps.putIfAbsent(
-                            new FeatureStep(pickle.getLanguage(), step.getText()),
-                            new SourceLocation(file.relativePath(), lineOf(step, lineByStepId)))));
+                    envelope.getPickle().ifPresent(pickle -> pickle.getSteps().forEach(step -> steps
+                            .computeIfAbsent(new FeatureStep(pickle.getLanguage(), step.getText()),
+                                    text -> new LinkedHashSet<>())
+                            .add(new SourceLocation(file.relativePath(), lineOf(step, lineByStepId)))));
                     envelope.getParseError().ifPresent(error -> problems.add(problem(file.relativePath(), error)));
                 });
             }
