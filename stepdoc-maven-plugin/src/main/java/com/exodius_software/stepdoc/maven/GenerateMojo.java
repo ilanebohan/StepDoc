@@ -36,7 +36,10 @@ public class GenerateMojo extends AbstractStepDocMojo {
     @Parameter(property = "stepdoc.fileName", defaultValue = "steps")
     private String fileName;
 
-    /** Formats to generate: {@code markdown}, {@code html}, or both. */
+    /**
+     * Formats to generate, comma-separated: {@code markdown}, {@code html}, {@code confluence}
+     * (the body of a Confluence page in storage format).
+     */
     @Parameter(property = "stepdoc.formats", defaultValue = "markdown,html")
     private List<String> formats;
 

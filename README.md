@@ -105,7 +105,7 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 
 | Setting | Default | |
 |---|---|---|
-| `formats` | `markdown,html` | `markdown`, `html` or both |
+| `formats` | `markdown,html` | Any of `markdown`, `html`, `confluence`, comma-separated |
 | `title` | `Step catalog` | Document title |
 | `groupBy` | `class` | One section per `class`, or per `keyword` (Given, When, Then...) |
 | `outputDirectory` | `target/stepdoc` | Where files are written |

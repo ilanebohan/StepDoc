@@ -4,7 +4,7 @@ Instructions for AI coding agents working on StepDoc.
 Humans start with [CONTRIBUTING.md](CONTRIBUTING.md), the source of truth for project conventions.
 
 StepDoc reads Cucumber step definition sources (Java) and turns them into a documentation
-catalog (Markdown, HTML) and a documentation linter. It ships as a Maven plugin.
+catalog (Markdown, HTML, Confluence storage format) and a documentation linter. It ships as a Maven plugin.
 
 This file is kept short on purpose: it only holds what you cannot infer from the code.
 Details live in the guides listed at the end. Read the one that matches your task, not all of them.

@@ -11,6 +11,11 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 ## [Unreleased]
 
+### Added
+
+- New format `confluence` for `generate`: the body of a Confluence page in storage format,
+  written to `steps.confluence.xml`.
+
 ## [0.2.0] - 2026-11-26
 
 ### Added
