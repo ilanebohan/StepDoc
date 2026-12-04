@@ -36,7 +36,7 @@ public final class ConfluencePublisher {
 
     /** A publisher talking to the Confluence site of {@code target}. */
     public static ConfluencePublisher connectingTo(ConfluenceTarget target, ConfluenceCredentials credentials) {
-        return new ConfluencePublisher(new HttpConfluenceClient(target.baseUrl(), credentials,
+        return new ConfluencePublisher(new CloudConfluenceClient(target.baseUrl(), credentials,
                 duration -> Thread.sleep(duration.toMillis())));
     }
 
