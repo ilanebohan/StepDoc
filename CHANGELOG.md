@@ -21,6 +21,14 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 - Deprecated steps are marked in every format, with their reason: `@Deprecated` or a Javadoc
   `@deprecated` tag on the method, or `@Deprecated` on the class. `since` and `forRemoval` are
   shown when given. In JSON, a deprecated step gains a `deprecated` field.
+- Rule `deprecated-step-used` reports each line of a `.feature` file that uses a deprecated
+  step, with the reason of the deprecation.
+
+### Changed
+
+- `stepdoc:check` applies the new rule `deprecated-step-used` by default: a build that passed
+  may now fail if its feature files use a deprecated step. Leave the rule out of `rules`, or
+  set `failOnViolation` to `false`, to keep the previous behavior.
 
 ## [0.3.0] - 2026-12-04
 

@@ -169,6 +169,9 @@ public void emptyCart() { ... }
 - `@Deprecated` is recognised by name: if your file imports another annotation called
   `Deprecated`, it is ignored.
 
+`stepdoc:check` then reports every line of a `.feature` file that still uses a deprecated step
+(rule `deprecated-step-used`, see [Rules](#rules)).
+
 ### What StepDoc recognises
 
 | In your code | In the catalog |
@@ -267,15 +270,16 @@ mvn stepdoc:check
 On the example project of this repository:
 
 ```
+[ERROR] [deprecated-step-used] bookshop/cart.feature:11 Uses step "a cart with these books:", which is deprecated: add the books one by one with "I add {int} copies of {string}"
 [ERROR] [ambiguous-step] bookshop/cart.feature:15 Step "I pay by card" matches 2 step definitions: "^I pay by (card|cash)$" at bookshop/steps/CheckoutSteps.java:12, "I pay by card" at bookshop/steps/CheckoutSteps.java:31
 [ERROR] [undefined-step] bookshop/cart.feature:22 Step "I apply the coupon "WELCOME"" has no step definition
-[ERROR] [undocumented-parameter] bookshop/steps/CartSteps.java:40 Parameter 'total' of step "the cart total is {double} euros" has no description
-[ERROR] [undocumented-step] bookshop/steps/CartSteps.java:44 Step "the cart is empty" has no description
-[ERROR] [unused-step] bookshop/steps/CartSteps.java:44 Step "the cart is empty" is not used by any feature file
+[ERROR] [undocumented-parameter] bookshop/steps/CartSteps.java:42 Parameter 'total' of step "the cart total is {double} euros" has no description
+[ERROR] [undocumented-step] bookshop/steps/CartSteps.java:46 Step "the cart is empty" has no description
+[ERROR] [unused-step] bookshop/steps/CartSteps.java:46 Step "the cart is empty" is not used by any feature file
 [ERROR] [unused-step] bookshop/steps/CheckoutSteps.java:26 Step "my order number is {int}" is not used by any feature file
 [ERROR] [source-problem] bookshop/steps/CheckoutSteps.java:26 Step "my order number is {int}" has 1 parameter(s) but method orderNumber takes 0
 [ERROR] BUILD FAILURE
-[ERROR] Failed to execute goal ... StepDoc: 7 violation(s), 9 step(s) checked against 7 rule(s)
+[ERROR] Failed to execute goal ... StepDoc: 8 violation(s), 9 step(s) checked against 8 rule(s)
 ```
 
 ### Rules
@@ -288,6 +292,7 @@ On the example project of this repository:
 | `unused-step` | No `.feature` file uses the step | Delete the step, or write the scenario it was made for |
 | `undefined-step` | A step of a `.feature` file has no step definition. Reported once per step text, where it first appears | Write the step definition, or fix the wording of the step |
 | `ambiguous-step` | A step of a `.feature` file matches several step definitions. Cucumber refuses to run such a step | Keep one definition, or make their texts more precise |
+| `deprecated-step-used` | A step of a `.feature` file uses a [deprecated step](#deprecated-steps). Reported on every line that uses it, with the reason of the deprecation | Rewrite the line with the step the reason points to, then delete the deprecated step once nothing uses it |
 | `source-problem` | StepDoc could not read or understand something (see [Messages](#messages-and-how-to-fix-them)) | Depends on the message |
 
 ### Settings
@@ -295,12 +300,12 @@ On the example project of this repository:
 | Setting | Default | |
 |---|---|---|
 | `rules` | all | Rules to apply, comma-separated. Empty means all of them, including rules added by future versions |
-| `featureDirectories` | `src/test/resources` | Directories that hold your `.feature` files, comma-separated, searched recursively. Only used by `unused-step`, `undefined-step` and `ambiguous-step` |
+| `featureDirectories` | `src/test/resources` | Directories that hold your `.feature` files, comma-separated, searched recursively. Only used by `unused-step`, `undefined-step`, `ambiguous-step` and `deprecated-step-used` |
 | `failOnViolation` | `true` | `false` prints the issues as warnings and lets the build pass |
 
 ### How feature files are read
 
-`unused-step`, `undefined-step` and `ambiguous-step` come from one comparison. StepDoc reads
+`unused-step`, `undefined-step`, `ambiguous-step` and `deprecated-step-used` come from one comparison. StepDoc reads
 your feature files and matches every step of every scenario against your step definitions,
 the way Cucumber does when it runs them:
 
@@ -310,7 +315,7 @@ the way Cucumber does when it runs them:
 
 It prefers saying nothing to being wrong:
 
-- If it finds **no feature file**, or **cannot parse one**, the three rules are skipped and a
+- If it finds **no feature file**, or **cannot parse one**, these rules are skipped and a
   warning says why. Check `featureDirectories` if your features are not in `src/test/resources`.
 - A step that uses a **parameter type of your own** (`{color}`) is matched with the regular
   expression of its `@ParameterType`. When StepDoc cannot find that declaration (a type
@@ -504,7 +509,7 @@ Messages of `generate` and `publish` about usage:
 | `StepDoc: usage not shown: some feature files could not be parsed` | Fix the files reported just above |
 
 Warnings of `check`, printed for each rule that reads feature files (`unused-step`,
-`undefined-step`, `ambiguous-step`):
+`undefined-step`, `ambiguous-step`, `deprecated-step-used`):
 
 | Message | What to do |
 |---|---|
