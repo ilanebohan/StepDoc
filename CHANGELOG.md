@@ -11,6 +11,14 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 ## [Unreleased]
 
+### Added
+
+- `generate` and `publish` show where the `.feature` files use each step: how many step lines,
+  in which files, and "Not used" for a step no feature uses. One line counts once, even in a
+  background or a scenario outline. On by default (`showUsage`); the feature files are found
+  with `featureDirectories`, as for `check`. Nothing is said about usage when the feature files
+  cannot be read. In JSON, a step gains a `usage` field.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

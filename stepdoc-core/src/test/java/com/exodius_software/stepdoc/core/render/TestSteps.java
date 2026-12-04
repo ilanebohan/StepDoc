@@ -10,6 +10,8 @@ import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepKind;
 import com.exodius_software.stepdoc.core.model.StepParameter;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
+import com.exodius_software.stepdoc.core.usage.StepUsage.StepUses;
 
 /** Builders for renderer tests, so each test only shows the values it is about. */
 final class TestSteps {
@@ -45,5 +47,15 @@ final class TestSteps {
 
     static StepCatalog catalogWithProblem(String file, int line, String message, StepDefinition... steps) {
         return new StepCatalog(List.of(steps), List.of(new Problem(new SourceLocation(file, line), message)));
+    }
+
+    /** Where the feature files use one step. */
+    static StepUses uses(StepDefinition step, SourceLocation... locations) {
+        return new StepUses(step, List.of(locations));
+    }
+
+    /** Usage as read from feature files that could all be parsed. */
+    static StepUsage usage(StepUses... uses) {
+        return new StepUsage(List.of(uses), List.of(), List.of(), List.of(), "");
     }
 }

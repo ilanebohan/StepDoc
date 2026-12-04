@@ -6,15 +6,16 @@ make the most common changes. This is not a file tour: read the code for that.
 ## The pipeline
 
 ```
-.java sources ----> parser --> StepCatalog --+--> render --> Markdown / HTML
+.java sources ----> parser --> StepCatalog --+--> render --> Markdown / HTML / Confluence / JSON
                                              +--> lint ----> violations
-.feature files ---> usage ---> StepUsage ----------^
+.feature files ---> usage ---> StepUsage ----+-----^ (render shows it, lint judges it)
 ```
 
 Everything flows through the model. The parser is the only producer of a `StepCatalog`;
 renderers and the linter only consume it and never look at source files. Feature files are a
 second input, read only to tell which steps are used and which are defined: `usage` compares
-them with the catalog.
+them with the catalog. Renderers show that usage when `showUsage` is on, the linter turns it
+into violations.
 
 | Module | Role | Depends on |
 |---|---|---|
@@ -135,7 +136,8 @@ Each recipe lists every place a change must touch. If you find one that is missi
 **Add an output format**
 
 1. Write a package-private `CatalogRenderer` in `render`. Take sections and labels from
-   `CatalogLayout`; escape every value that comes from the catalog.
+   `CatalogLayout`, including the usage ones (`showsUsage`, `usageLabel`, `byFeature`);
+   escape every value that comes from the catalog or from the feature files.
 2. Register it in `OutputFormat` with its file extension.
 3. Test it like `MarkdownRendererTest`, including escaping, and update `OutputFormatTest`.
 4. Document it: `formats` in `docs/user-guide.md`, in `README.md` and in the Javadoc of `GenerateMojo`.
