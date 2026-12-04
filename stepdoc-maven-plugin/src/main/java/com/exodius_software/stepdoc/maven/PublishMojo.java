@@ -24,12 +24,13 @@ import com.exodius_software.stepdoc.core.render.OutputFormat;
 import com.exodius_software.stepdoc.core.render.RenderOptions;
 
 /**
- * Publishes the step catalog to a Confluence Cloud page: creates it, updates it when the steps
+ * Publishes the step catalog to a Confluence page, Cloud or Data Center: creates it, updates it when the steps
  * changed, or leaves it alone. Bound to no phase, so a build never publishes by surprise: run it
  * on purpose, by hand or from a CI job.
  *
- * <p>The account comes from the environment variables {@value #USER_VARIABLE} (its email) and
- * {@value #TOKEN_VARIABLE} (an Atlassian API token), never from the pom.
+ * <p>The account comes from environment variables, never from the pom: for Cloud,
+ * {@value #USER_VARIABLE} (its email) and {@value #TOKEN_VARIABLE} (an Atlassian API token); for
+ * Data Center, {@value #TOKEN_VARIABLE} alone (a personal access token).
  */
 @Mojo(name = "publish", threadSafe = true)
 public class PublishMojo extends AbstractStepDocMojo {
@@ -77,7 +78,7 @@ public class PublishMojo extends AbstractStepDocMojo {
                     + target.spaceKey() + " would get " + result.writtenFiles().get(0));
             return;
         }
-        ConfluencePublisher confluencePublisher = ConfluencePublisher.connectingTo(target, credentials());
+        ConfluencePublisher confluencePublisher = ConfluencePublisher.connectingTo(target, credentials(target));
         DocumentationPublisher.Result result = new DocumentationPublisher(confluencePublisher)
                 .publish(sources, options, target);
         logProblems(result.catalog());
@@ -94,19 +95,24 @@ public class PublishMojo extends AbstractStepDocMojo {
             throw new IllegalArgumentException("confluence baseUrl is required");
         }
         try {
-            return new ConfluenceTarget(new URI(confluence.baseUrl().trim()), confluence.spaceKey(),
+            return new ConfluenceTarget(ConfluenceTarget.Type.fromName(confluence.type()), new URI(confluence.baseUrl().trim()), confluence.spaceKey(),
                     confluence.title(), confluence.parentTitle(), confluence.pageId());
         } catch (URISyntaxException e) {
             throw new IllegalArgumentException("confluence baseUrl is not a valid URL: " + e.getMessage(), e);
         }
     }
 
-    private static ConfluenceCredentials credentials() {
+    private static ConfluenceCredentials credentials(ConfluenceTarget target) {
         String user = System.getenv(USER_VARIABLE);
         String token = System.getenv(TOKEN_VARIABLE);
-        if (user == null || user.isBlank() || token == null || token.isBlank()) {
-            throw new IllegalArgumentException("set the environment variables " + USER_VARIABLE + " (the email of"
-                    + " the Atlassian account) and " + TOKEN_VARIABLE + " (one of its API tokens)");
+        boolean cloud = target.type() == ConfluenceTarget.Type.CLOUD;
+        if (token == null || token.isBlank() || (cloud && (user == null || user.isBlank()))) {
+            throw new IllegalArgumentException(cloud
+                    ? "set the environment variables " + USER_VARIABLE + " (the email of the Atlassian account) and "
+                            + TOKEN_VARIABLE + " (one of its API tokens)"
+                    : "set the environment variable " + TOKEN_VARIABLE + " to a personal access token of"
+                            + " Confluence (or " + USER_VARIABLE + " and " + TOKEN_VARIABLE + " to a user and its"
+                            + " password)");
         }
         return new ConfluenceCredentials(user, token);
     }

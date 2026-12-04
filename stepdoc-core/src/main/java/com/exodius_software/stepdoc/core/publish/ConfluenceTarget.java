@@ -4,12 +4,15 @@ import java.net.URI;
 import java.util.Locale;
 import java.util.Objects;
 
+import com.exodius_software.stepdoc.core.util.EnumNames;
+
 /**
  * The Confluence page the catalog is published to.
  *
- * @param baseUrl     the Confluence site, {@code /wiki} included, for example
- *                    {@code https://bookshop.atlassian.net/wiki}; HTTPS only, since the API
- *                    token travels with every request
+ * @param type        which Confluence the site runs, since the two have different APIs
+ * @param baseUrl     the Confluence site: {@code https://bookshop.atlassian.net/wiki} for Cloud
+ *                    ({@code /wiki} included), the address of the site with its context path
+ *                    for Data Center; HTTPS only, since the token travels with every request
  * @param spaceKey    key of the space holding the page
  * @param title       title of the page; the page is found by this exact title in the space
  * @param parentTitle title of the page to create it under, empty for the root of the space;
@@ -17,9 +20,23 @@ import java.util.Objects;
  * @param pageId      id of the page, empty to find it by title; a page given by id is updated
  *                    even if StepDoc did not create it
  */
-public record ConfluenceTarget(URI baseUrl, String spaceKey, String title, String parentTitle, String pageId) {
+public record ConfluenceTarget(Type type, URI baseUrl, String spaceKey, String title, String parentTitle, String pageId) {
+
+    /** Which Confluence a site runs. */
+    public enum Type {
+        /** Confluence Cloud, on {@code atlassian.net}: REST API v2. */
+        CLOUD,
+        /** Confluence Data Center or Server, hosted by a company: REST API v1. */
+        DATA_CENTER;
+
+        /** Case-insensitive lookup, for build tool configuration: {@code cloud}, {@code data-center}. */
+        public static Type fromName(String name) {
+            return EnumNames.fromName(Type.class, name, "confluence type");
+        }
+    }
 
     public ConfluenceTarget {
+        Objects.requireNonNull(type, "type");
         Objects.requireNonNull(baseUrl, "baseUrl");
         Objects.requireNonNull(parentTitle, "parentTitle");
         Objects.requireNonNull(pageId, "pageId");

@@ -126,7 +126,7 @@ class ConfluencePublisherTest {
 
     @Test
     void failsWhenTheSpaceDoesNotExist() {
-        ConfluenceTarget elsewhere = new ConfluenceTarget(SITE, "NOPE", "Bookshop steps", "", "");
+        ConfluenceTarget elsewhere = new ConfluenceTarget(ConfluenceTarget.Type.CLOUD, SITE, "NOPE", "Bookshop steps", "", "");
 
         assertThatThrownBy(() -> publisher.publish(catalog("I add a book"), RenderOptions.defaults(), elsewhere))
                 .isInstanceOf(ConfluenceException.class)
@@ -154,7 +154,7 @@ class ConfluencePublisherTest {
     }
 
     private static ConfluenceTarget target(String title, String parentTitle, String pageId) {
-        return new ConfluenceTarget(SITE, "SHOP", title, parentTitle, pageId);
+        return new ConfluenceTarget(ConfluenceTarget.Type.CLOUD, SITE, "SHOP", title, parentTitle, pageId);
     }
 
     private static StepCatalog catalog(String expression) {

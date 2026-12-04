@@ -321,7 +321,7 @@ On an existing project, the first `check` usually reports a lot. A way to get th
 
 ## Publish to Confluence
 
-`stepdoc:publish` sends the catalog to one page of Confluence Cloud: it creates the page the
+`stepdoc:publish` sends the catalog to one page of Confluence, Cloud or Data Center: it creates the page the
 first time, replaces its content when your steps change, and does nothing when they did not, so
 running it from every CI build adds no empty versions. It is bound to no phase: a build only
 publishes when you ask for it.
@@ -349,7 +349,8 @@ pom: StepDoc only reads it from the environment, and never prints it.
 
 | Setting | Default | |
 |---|---|---|
-| `confluence` / `baseUrl` | required | Your site, with `/wiki`. HTTPS only |
+| `confluence` / `type` | `cloud` | `cloud`, or `data-center` for a Confluence your company hosts (Data Center or Server) |
+| `confluence` / `baseUrl` | required | Your site: with `/wiki` on Cloud, with its context path if it has one on Data Center (`https://wiki.bookshop.test/confluence`). HTTPS only |
 | `confluence` / `spaceKey` | required | Key of the space |
 | `confluence` / `title` | required | Title of the page. StepDoc finds the page by this exact title in the space |
 | `confluence` / `parentTitle` | root of the space | Page to create it under. Only used when the page is created: StepDoc never moves a page |
@@ -365,6 +366,40 @@ in the address of the page).
 
 The page starts with a notice saying it is generated. Changes made by hand are lost at the next
 publication, but Confluence keeps them in the page history.
+
+### Confluence Data Center
+
+For a Confluence hosted by your company, set `<type>data-center</type>` and sign in with a
+personal access token, created from your Confluence profile (Personal Access Tokens,
+Confluence 7.9 or later):
+
+```xml
+<confluence>
+    <type>data-center</type>
+    <baseUrl>https://wiki.bookshop.test</baseUrl>
+    <spaceKey>BOOK</spaceKey>
+    <title>Bookshop step catalog</title>
+</confluence>
+```
+
+```shell
+export STEPDOC_CONFLUENCE_TOKEN=<your personal access token>
+mvn stepdoc:publish
+```
+
+Leave `STEPDOC_CONFLUENCE_USER` unset: the token alone is sent as a bearer token. On an older
+Confluence without personal access tokens, set `STEPDOC_CONFLUENCE_USER` to your user name and
+`STEPDOC_CONFLUENCE_TOKEN` to your password.
+
+Behind a company network, StepDoc uses the proxy and the certificates of the Java that runs
+Maven. If publishing fails with a connection or certificate error:
+
+- **Proxy**: pass it to Java, for example in `.mvn/jvm.config` or `MAVEN_OPTS`:
+  `-Dhttps.proxyHost=proxy.bookshop.test -Dhttps.proxyPort=8080 -Dhttp.nonProxyHosts=*.bookshop.test`.
+  The `<proxies>` of `settings.xml` only apply to downloads made by Maven itself.
+- **Company certificate**: when Confluence uses a certificate signed by your company, add that
+  authority to a truststore and point Java to it:
+  `-Djavax.net.ssl.trustStore=/path/to/truststore.jks -Djavax.net.ssl.trustStorePassword=...`.
 
 Publishing stops the build with a message when the token is refused (401), the account cannot
 see or edit the space (403), the space or the parent page does not exist, several pages have

@@ -48,7 +48,11 @@ final class ConfluenceHttp {
         this.sleeper = sleeper;
     }
 
+    /** A personal access token alone is sent as a bearer token; a user and a secret, as basic authentication. */
     private static String authorization(ConfluenceCredentials credentials) {
+        if (credentials.user().isEmpty()) {
+            return "Bearer " + credentials.token();
+        }
         String pair = credentials.user() + ":" + credentials.token();
         return "Basic " + Base64.getEncoder().encodeToString(pair.getBytes(StandardCharsets.UTF_8));
     }

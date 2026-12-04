@@ -6,7 +6,13 @@ package com.exodius_software.stepdoc.maven;
  */
 public class ConfluenceSettings {
 
-    /** The Confluence site, {@code /wiki} included: {@code https://bookshop.atlassian.net/wiki}. */
+    /** {@code cloud} (default) or {@code data-center}, for a Confluence a company hosts itself. */
+    private String type;
+
+    /**
+     * The Confluence site: {@code https://bookshop.atlassian.net/wiki} for Cloud ({@code /wiki}
+     * included), the address of the site with its context path for Data Center.
+     */
     private String baseUrl;
 
     /** Key of the space holding the page. */
@@ -20,6 +26,10 @@ public class ConfluenceSettings {
 
     /** Id of the page, to publish to a page StepDoc did not create, or that was renamed. */
     private String pageId;
+
+    String type() {
+        return type == null || type.isBlank() ? "cloud" : type;
+    }
 
     String baseUrl() {
         return baseUrl;

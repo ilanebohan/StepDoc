@@ -34,10 +34,23 @@ public final class ConfluencePublisher {
         this.client = client;
     }
 
-    /** A publisher talking to the Confluence site of {@code target}. */
+    /**
+     * A publisher talking to the Confluence site of {@code target}.
+     *
+     * @throws IllegalArgumentException when Confluence Cloud is given a token without a user
+     */
     public static ConfluencePublisher connectingTo(ConfluenceTarget target, ConfluenceCredentials credentials) {
-        return new ConfluencePublisher(new CloudConfluenceClient(target.baseUrl(), credentials,
-                duration -> Thread.sleep(duration.toMillis())));
+        ConfluenceHttp.Sleeper sleeper = duration -> Thread.sleep(duration.toMillis());
+        return new ConfluencePublisher(switch (target.type()) {
+            case CLOUD -> {
+                if (credentials.user().isEmpty()) {
+                    throw new IllegalArgumentException("Confluence Cloud needs the email of the account along"
+                            + " with its API token");
+                }
+                yield new CloudConfluenceClient(target.baseUrl(), credentials, sleeper);
+            }
+            case DATA_CENTER -> new DataCenterConfluenceClient(target.baseUrl(), credentials, sleeper);
+        });
     }
 
     /**

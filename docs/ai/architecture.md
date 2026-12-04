@@ -31,7 +31,7 @@ Packages of `stepdoc-core` (under `com.exodius_software.stepdoc.core`):
 | `render` | Layout decisions and the output formats | `OutputFormat`, `RenderOptions`, `GroupBy`, `CatalogRenderer` |
 | `usage` | Feature file reading, matching of steps and step definitions | `StepUsageAnalyzer`, `StepUsage` |
 | `lint` | Documentation rules | `CatalogLinter`, `LintRule`, `Violation` |
-| `publish` | Publication of the catalog to a Confluence page, over its REST API | `ConfluencePublisher`, `ConfluenceTarget`, `ConfluenceCredentials`, `PublishResult`, `ConfluenceException` |
+| `publish` | Publication of the catalog to a Confluence page, over the REST API v2 of Cloud or v1 of Data Center | `ConfluencePublisher`, `ConfluenceTarget`, `ConfluenceCredentials`, `PublishResult`, `ConfluenceException` |
 | `util` | Shared helpers | `EnumNames`, `FileTree`, `Json`, `TextFiles`, `Whitespace` (internal, public for technical reasons) |
 | (root) | `DocumentationGenerator`, `DocumentationChecker` and `DocumentationPublisher`: what a build tool calls | themselves |
 
