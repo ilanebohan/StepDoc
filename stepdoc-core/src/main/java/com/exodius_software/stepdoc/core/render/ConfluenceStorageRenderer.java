@@ -107,7 +107,7 @@ final class ConfluenceStorageRenderer implements CatalogRenderer {
             xml.append(" (").append(escape(details)).append(")");
         }
         if (!deprecation.reason().isEmpty()) {
-            xml.append(" ").append(escape(deprecation.reason()).replace("\n", "<br />"));
+            xml.append(": ").append(escape(deprecation.reason()).replace("\n", "<br />"));
         }
         xml.append("</p>");
     }

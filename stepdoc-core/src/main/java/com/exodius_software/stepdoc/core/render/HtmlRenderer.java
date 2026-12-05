@@ -131,7 +131,7 @@ final class HtmlRenderer implements CatalogRenderer {
             html.append(" (").append(escape(details)).append(")");
         }
         if (!deprecation.reason().isEmpty()) {
-            html.append(" ").append(escape(deprecation.reason()).replace("\n\n", "<br>"));
+            html.append(": ").append(escape(deprecation.reason()).replace("\n\n", "<br>"));
         }
         html.append("</p>");
     }

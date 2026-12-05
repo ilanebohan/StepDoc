@@ -142,7 +142,7 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 | Setting | Default | |
 |---|---|---|
 | `confluence` | required | `baseUrl`, `spaceKey`, `title`, and optionally `type` (`cloud` or `data-center`), `parentTitle` (only used to create the page) and `pageId` |
-| `dryRun` | `false` | Writes the page body to `outputDirectory` without calling Confluence |
+| `dryRun` | `false` | Writes the page body to `outputDirectory` without calling Confluence. On the command line: `-Dstepdoc.publish.dryRun` |
 | `groupBy`, `showSourceLocation`, `showProblems`, `showUsage`, `featureDirectories` | as for `generate` | |
 
 The account comes from environment variables, never from the pom: `STEPDOC_CONFLUENCE_USER`

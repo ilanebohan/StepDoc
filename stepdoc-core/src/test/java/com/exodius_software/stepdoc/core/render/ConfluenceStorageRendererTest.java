@@ -178,6 +178,6 @@ class ConfluenceStorageRendererTest {
         parse(xml);
         assertThat(xml).contains("<td><p><ac:structured-macro ac:name=\"status\"><ac:parameter ac:name=\"colour\">"
                 + "Yellow</ac:parameter><ac:parameter ac:name=\"title\">DEPRECATED</ac:parameter></ac:structured-macro>"
-                + " (since 0.3, removal planned) use &lt;reset&gt; instead</p><p>Empties the cart.</p></td>");
+                + " (since 0.3, removal planned): use &lt;reset&gt; instead</p><p>Empties the cart.</p></td>");
     }
 }
