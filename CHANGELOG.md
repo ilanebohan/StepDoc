@@ -30,6 +30,11 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
   may now fail if its feature files use a deprecated step. Leave the rule out of `rules`, or
   set `failOnViolation` to `false`, to keep the previous behavior.
 
+### Fixed
+
+- The HTML page no longer scrolls sideways when a table is wider than the screen, on a phone
+  or with long regular expressions: the table scrolls on its own.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
