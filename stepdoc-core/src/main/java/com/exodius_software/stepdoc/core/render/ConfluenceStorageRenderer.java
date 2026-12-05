@@ -6,12 +6,15 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
+import com.exodius_software.stepdoc.core.model.SourceLocation;
 import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepParameter;
 import com.exodius_software.stepdoc.core.render.CatalogLayout.Section;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 /**
  * The body of a Confluence page in storage format, the XHTML-based format of the Confluence
@@ -25,15 +28,20 @@ final class ConfluenceStorageRenderer implements CatalogRenderer {
             + " Changes made here are lost at the next publication: change the sources instead.";
 
     @Override
-    public String render(StepCatalog catalog, RenderOptions options) {
+    public String render(StepCatalog catalog, StepUsage usage, RenderOptions options) {
         List<Section> sections = CatalogLayout.sections(catalog, options.groupBy());
         StringBuilder xml = new StringBuilder();
         xml.append("<ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>")
                 .append(GENERATED_NOTICE).append("</p></ac:rich-text-body></ac:structured-macro>\n");
-        xml.append("<p>").append(escape(CatalogLayout.summary(catalog, sections))).append("</p>\n");
+        xml.append("<p>").append(escape(CatalogLayout.summary(catalog, sections)));
+        String usageSummary = CatalogLayout.usageSummary(catalog, usage);
+        if (!usageSummary.isEmpty()) {
+            xml.append(" ").append(escape(usageSummary));
+        }
+        xml.append("</p>\n");
         Map<String, ParameterTypeDefinition> types = CatalogLayout.parameterTypesByName(catalog);
         for (Section section : sections) {
-            appendSection(xml, section, options, types);
+            appendSection(xml, section, usage, options, types);
         }
         if (!types.isEmpty()) {
             appendParameterTypes(xml, types.values(), options);
@@ -44,28 +52,34 @@ final class ConfluenceStorageRenderer implements CatalogRenderer {
         return xml.toString();
     }
 
-    private static void appendSection(StringBuilder xml, Section section, RenderOptions options,
-                                      Map<String, ParameterTypeDefinition> types) {
+    private static void appendSection(StringBuilder xml, Section section, StepUsage usage,
+                                      RenderOptions options, Map<String, ParameterTypeDefinition> types) {
         xml.append("<h2>").append(escape(section.title())).append("</h2>\n");
         if (!section.subtitle().isEmpty()) {
             xml.append("<p><code>").append(escape(section.subtitle())).append("</code></p>\n");
         }
         xml.append("<table><tbody>\n<tr><th>Keyword</th><th>Step</th><th>Description</th><th>Parameters</th>");
+        boolean showsUsage = CatalogLayout.showsUsage(usage);
+        if (showsUsage) {
+            xml.append("<th>Used</th>");
+        }
         if (options.showSourceLocation()) {
             xml.append("<th>Source</th>");
         }
         xml.append("</tr>\n");
         for (StepDefinition step : section.steps()) {
-            appendStep(xml, step, options, types);
+            appendStep(xml, step, usage, showsUsage, options, types);
         }
         xml.append("</tbody></table>\n");
     }
 
-    private static void appendStep(StringBuilder xml, StepDefinition step, RenderOptions options,
-                                   Map<String, ParameterTypeDefinition> types) {
+    private static void appendStep(StringBuilder xml, StepDefinition step, StepUsage usage, boolean showsUsage,
+                                   RenderOptions options, Map<String, ParameterTypeDefinition> types) {
         xml.append("<tr><td>").append(escape(step.keyword())).append("</td>")
                 .append("<td><code>").append(escape(step.expression())).append("</code></td>")
-                .append("<td>").append(paragraphs(step.description())).append("</td>")
+                .append("<td>");
+        step.deprecation().ifPresent(deprecation -> appendDeprecation(xml, deprecation));
+        xml.append(paragraphs(step.description())).append("</td>")
                 .append("<td>");
         if (!step.parameters().isEmpty()) {
             xml.append("<ul>");
@@ -73,10 +87,45 @@ final class ConfluenceStorageRenderer implements CatalogRenderer {
             xml.append("</ul>");
         }
         xml.append("</td>");
+        if (showsUsage) {
+            xml.append("<td>");
+            usage.usesOf(step).ifPresent(uses -> appendUses(xml, uses));
+            xml.append("</td>");
+        }
         if (options.showSourceLocation()) {
             xml.append("<td><code>").append(escape(step.location().toString())).append("</code></td>");
         }
         xml.append("</tr>\n");
+    }
+
+    /** A yellow DEPRECATED status, then what the annotation and the {@code @deprecated} tag say. */
+    private static void appendDeprecation(StringBuilder xml, Deprecation deprecation) {
+        xml.append("<p><ac:structured-macro ac:name=\"status\"><ac:parameter ac:name=\"colour\">Yellow")
+                .append("</ac:parameter><ac:parameter ac:name=\"title\">DEPRECATED</ac:parameter></ac:structured-macro>");
+        String details = CatalogLayout.deprecationDetails(deprecation);
+        if (!details.isEmpty()) {
+            xml.append(" (").append(escape(details)).append(")");
+        }
+        if (!deprecation.reason().isEmpty()) {
+            xml.append(" ").append(escape(deprecation.reason()).replace("\n", "<br />"));
+        }
+        xml.append("</p>");
+    }
+
+    /** {@code Not used} in italics, or an expand macro titled with the count, listing the feature files. */
+    private static void appendUses(StringBuilder xml, List<SourceLocation> uses) {
+        if (uses.isEmpty()) {
+            xml.append("<em>").append(CatalogLayout.usageLabel(uses)).append("</em>");
+            return;
+        }
+        xml.append("<ac:structured-macro ac:name=\"expand\"><ac:parameter ac:name=\"title\">")
+                .append(CatalogLayout.usageLabel(uses)).append("</ac:parameter><ac:rich-text-body><ul>");
+        CatalogLayout.byFeature(uses).forEach(feature -> xml
+                .append("<li><code>").append(escape(feature.file())).append("</code> ")
+                .append(feature.lines().size() == 1 ? "line " : "lines ")
+                .append(feature.lines().stream().map(String::valueOf).collect(joining(", ")))
+                .append("</li>"));
+        xml.append("</ul></ac:rich-text-body></ac:structured-macro>");
     }
 
     /** {@code <li><strong>quantity</strong> <code>{int}</code> number of copies (e.g. <code>1</code>)</li>} */

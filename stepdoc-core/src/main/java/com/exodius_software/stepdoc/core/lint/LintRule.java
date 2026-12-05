@@ -23,6 +23,9 @@ public enum LintRule {
     /** A step of a feature file that several step definitions implement. Skipped like {@link #UNUSED_STEP}. */
     AMBIGUOUS_STEP,
 
+    /** A line of a feature file that uses a deprecated step. Skipped like {@link #UNUSED_STEP}. */
+    DEPRECATED_STEP_USED,
+
     /**
      * Anything that could not be read or understood: unparsable file, parameter count
      * mismatch, expression that cannot be matched, and so on.

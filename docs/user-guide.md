@@ -56,7 +56,7 @@ your step definitions:
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
 </plugin>
 ```
 
@@ -67,7 +67,7 @@ sources, so it adds nothing to what you ship:
 <dependency>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-annotations</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -145,6 +145,33 @@ public class CartSteps implements En {
 - The class must implement the interface **itself**. Steps of a class that only inherits it
   from a parent class are not found.
 - Example values need `@StepDoc`, so they are not available for these steps.
+### Deprecated steps
+
+Mark a step you want people to stop using as you would any Java method. The catalog shows it
+with a "Deprecated" badge, its reason and what the annotation says:
+
+```java
+/**
+ * Empties the cart.
+ *
+ * @deprecated use "the cart is reset" instead
+ */
+@Deprecated(since = "0.3", forRemoval = true)
+@Given("an empty cart")
+public void emptyCart() { ... }
+```
+
+- `@Deprecated` alone, or the Javadoc `@deprecated` tag alone, is enough. The tag gives the
+  reason; `since` and `forRemoval` of the annotation are shown when given.
+- `@Deprecated` on the class deprecates every step of the class. A step that is deprecated
+  itself shows its own reason.
+- A step written as a lambda can only be deprecated through its class.
+- `@Deprecated` is recognised by name: if your file imports another annotation called
+  `Deprecated`, it is ignored.
+
+`stepdoc:check` then reports every line of a `.feature` file that still uses a deprecated step
+(rule `deprecated-step-used`, see [Rules](#rules)).
+
 ### What StepDoc recognises
 
 | In your code | In the catalog |
@@ -190,6 +217,13 @@ This writes `target/stepdoc/steps.md` and `target/stepdoc/steps.html`. A step lo
   source order with its parameters, the parameter types and the problems. Layout settings
   (`title`, `groupBy`, `showSourceLocation`, `showProblems`) do not apply to it. Its
   `formatVersion` field changes if a field is ever removed or changes meaning.
+- With **usage** shown (the default), each step says how many lines of your `.feature` files
+  use it and in which files, and a step that no feature uses is marked "Not used". One use is one
+  step line: a line of a `Background` or of a `Scenario Outline` counts once, however many
+  scenarios or examples run it. The summary adds how many steps are not used. When no feature
+  file is found, or one cannot be parsed, the documents say nothing about usage and the build
+  log says why: StepDoc never calls a step unused on a guess. In JSON, a step then has no
+  `usage` field.
 - When StepDoc could not document something, such as a file it could not read, every format lists it in
   a **Problems** section at the end. `generate` never fails the build for that: failing is
   the job of `check`.
@@ -203,6 +237,8 @@ This writes `target/stepdoc/steps.md` and `target/stepdoc/steps.html`. A step lo
 | `fileName` | `steps` | File name, without extension |
 | `showSourceLocation` | `true` | Shows the file and line of each step |
 | `showProblems` | `true` | Shows the Problems section |
+| `showUsage` | `true` | Shows where the `.feature` files use each step. `false` skips reading them |
+| `featureDirectories` | `src/test/resources` | Directories that hold your `.feature` files, comma-separated, searched recursively |
 | `htmlStylesheet` | | A CSS file of yours, added after the default styles of the HTML page |
 
 Set them in the plugin configuration, or on the command line with `-Dstepdoc.<setting>`:
@@ -211,7 +247,7 @@ Set them in the plugin configuration, or on the command line with `-Dstepdoc.<se
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
     <configuration>
         <title>Bookshop steps</title>
         <formats>html</formats>
@@ -234,15 +270,16 @@ mvn stepdoc:check
 On the example project of this repository:
 
 ```
+[ERROR] [deprecated-step-used] bookshop/cart.feature:11 Uses step "a cart with these books:", which is deprecated: add the books one by one with "I add {int} copies of {string}"
 [ERROR] [ambiguous-step] bookshop/cart.feature:15 Step "I pay by card" matches 2 step definitions: "^I pay by (card|cash)$" at bookshop/steps/CheckoutSteps.java:12, "I pay by card" at bookshop/steps/CheckoutSteps.java:31
 [ERROR] [undefined-step] bookshop/cart.feature:22 Step "I apply the coupon "WELCOME"" has no step definition
-[ERROR] [undocumented-parameter] bookshop/steps/CartSteps.java:40 Parameter 'total' of step "the cart total is {double} euros" has no description
-[ERROR] [undocumented-step] bookshop/steps/CartSteps.java:44 Step "the cart is empty" has no description
-[ERROR] [unused-step] bookshop/steps/CartSteps.java:44 Step "the cart is empty" is not used by any feature file
+[ERROR] [undocumented-parameter] bookshop/steps/CartSteps.java:42 Parameter 'total' of step "the cart total is {double} euros" has no description
+[ERROR] [undocumented-step] bookshop/steps/CartSteps.java:46 Step "the cart is empty" has no description
+[ERROR] [unused-step] bookshop/steps/CartSteps.java:46 Step "the cart is empty" is not used by any feature file
 [ERROR] [unused-step] bookshop/steps/CheckoutSteps.java:26 Step "my order number is {int}" is not used by any feature file
 [ERROR] [source-problem] bookshop/steps/CheckoutSteps.java:26 Step "my order number is {int}" has 1 parameter(s) but method orderNumber takes 0
 [ERROR] BUILD FAILURE
-[ERROR] Failed to execute goal ... StepDoc: 7 violation(s), 9 step(s) checked against 7 rule(s)
+[ERROR] Failed to execute goal ... StepDoc: 8 violation(s), 9 step(s) checked against 8 rule(s)
 ```
 
 ### Rules
@@ -255,6 +292,7 @@ On the example project of this repository:
 | `unused-step` | No `.feature` file uses the step | Delete the step, or write the scenario it was made for |
 | `undefined-step` | A step of a `.feature` file has no step definition. Reported once per step text, where it first appears | Write the step definition, or fix the wording of the step |
 | `ambiguous-step` | A step of a `.feature` file matches several step definitions. Cucumber refuses to run such a step | Keep one definition, or make their texts more precise |
+| `deprecated-step-used` | A step of a `.feature` file uses a [deprecated step](#deprecated-steps). Reported on every line that uses it, with the reason of the deprecation | Rewrite the line with the step the reason points to, then delete the deprecated step once nothing uses it |
 | `source-problem` | StepDoc could not read or understand something (see [Messages](#messages-and-how-to-fix-them)) | Depends on the message |
 
 ### Settings
@@ -262,12 +300,12 @@ On the example project of this repository:
 | Setting | Default | |
 |---|---|---|
 | `rules` | all | Rules to apply, comma-separated. Empty means all of them, including rules added by future versions |
-| `featureDirectories` | `src/test/resources` | Directories that hold your `.feature` files, comma-separated, searched recursively. Only used by `unused-step`, `undefined-step` and `ambiguous-step` |
+| `featureDirectories` | `src/test/resources` | Directories that hold your `.feature` files, comma-separated, searched recursively. Only used by `unused-step`, `undefined-step`, `ambiguous-step` and `deprecated-step-used` |
 | `failOnViolation` | `true` | `false` prints the issues as warnings and lets the build pass |
 
 ### How feature files are read
 
-`unused-step`, `undefined-step` and `ambiguous-step` come from one comparison. StepDoc reads
+`unused-step`, `undefined-step`, `ambiguous-step` and `deprecated-step-used` come from one comparison. StepDoc reads
 your feature files and matches every step of every scenario against your step definitions,
 the way Cucumber does when it runs them:
 
@@ -277,7 +315,7 @@ the way Cucumber does when it runs them:
 
 It prefers saying nothing to being wrong:
 
-- If it finds **no feature file**, or **cannot parse one**, the three rules are skipped and a
+- If it finds **no feature file**, or **cannot parse one**, these rules are skipped and a
   warning says why. Check `featureDirectories` if your features are not in `src/test/resources`.
 - A step that uses a **parameter type of your own** (`{color}`) is matched with the regular
   expression of its `@ParameterType`. When StepDoc cannot find that declaration (a type
@@ -356,7 +394,7 @@ pom: StepDoc only reads it from the environment, and never prints it.
 | `confluence` / `parentTitle` | root of the space | Page to create it under. Only used when the page is created: StepDoc never moves a page |
 | `confluence` / `pageId` | | Id of the page, see below |
 | `dryRun` | `false` | Writes the page body to `outputDirectory` and says where it would go, without calling Confluence or needing a token |
-| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+| `groupBy`, `showSourceLocation`, `showProblems`, `showUsage`, `featureDirectories` | as for `generate` | |
 
 **StepDoc only overwrites its own pages.** Each page it publishes carries a hidden marker (a
 content property named `stepdoc-fingerprint`). If a page with your title exists but has no
@@ -463,8 +501,15 @@ from `check`, the only goal that reads feature files.
 | `Feature file could not be parsed: ...` | A `.feature` file is not valid Gherkin | Fix the file; the rules that read feature files are skipped until then |
 | `Step "..." cannot be matched against feature files: ...` | The step text is not a valid Cucumber Expression or regular expression | Fix the expression; the message gives the column |
 
+Messages of `generate` and `publish` about usage:
+
+| Message | What to do |
+|---|---|
+| `StepDoc: usage not shown: no .feature file found in [...]` | Set `featureDirectories`, or `showUsage` to `false` if this module has no feature file |
+| `StepDoc: usage not shown: some feature files could not be parsed` | Fix the files reported just above |
+
 Warnings of `check`, printed for each rule that reads feature files (`unused-step`,
-`undefined-step`, `ambiguous-step`):
+`undefined-step`, `ambiguous-step`, `deprecated-step-used`):
 
 | Message | What to do |
 |---|---|
@@ -489,3 +534,4 @@ Configuration errors stop the build at once and say which setting is wrong, for 
   Then when imported by name, and not detected behind a `.*` import, until StepDoc is updated.
 - **Only Java sources** are read: step definitions written in Kotlin, Scala or Groovy are not
   supported.
+- **A step written as a lambda** can only be deprecated through `@Deprecated` on its class.

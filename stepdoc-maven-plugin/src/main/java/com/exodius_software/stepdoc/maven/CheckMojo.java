@@ -25,7 +25,7 @@ public class CheckMojo extends AbstractStepDocMojo {
     /**
      * Rules to apply, by id: {@code undocumented-step}, {@code undocumented-parameter},
      * {@code duplicate-step}, {@code unused-step}, {@code undefined-step}, {@code ambiguous-step},
-     * {@code source-problem}. Empty means all of them, so new rules apply without touching the
+     * {@code deprecated-step-used}, {@code source-problem}. Empty means all of them, so new rules apply without touching the
      * configuration.
      */
     @Parameter(property = "stepdoc.rules")
@@ -34,8 +34,9 @@ public class CheckMojo extends AbstractStepDocMojo {
     /**
      * Directories searched, recursively, for the {@code .feature} files that tell which steps
      * are used, which have no step definition and which have several. Only read by the
-     * {@code unused-step}, {@code undefined-step} and {@code ambiguous-step} rules, which are
-     * skipped with a warning when they contain no feature file.
+     * {@code unused-step}, {@code undefined-step}, {@code ambiguous-step} and
+     * {@code deprecated-step-used} rules, which are skipped with a warning when they contain no
+     * feature file.
      */
     @Parameter(property = "stepdoc.featureDirectories", defaultValue = "${project.basedir}/src/test/resources")
     private List<File> featureDirectories;
@@ -47,7 +48,7 @@ public class CheckMojo extends AbstractStepDocMojo {
     @Override
     protected void run(SourceSettings sources) throws IOException, MojoFailureException {
         Set<LintRule> enabledRules = enabledRules();
-        List<Path> featureRoots = featureDirectories.stream().map(File::toPath).toList();
+        List<Path> featureRoots = paths(featureDirectories);
         DocumentationChecker.Result result = new DocumentationChecker().check(sources, featureRoots, enabledRules);
         result.warnings().forEach(warning -> getLog().warn("StepDoc: " + warning));
 

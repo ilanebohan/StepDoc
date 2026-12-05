@@ -6,10 +6,12 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ExpressionSyntax;
 import com.exodius_software.stepdoc.core.model.Problem;
 import com.exodius_software.stepdoc.core.model.SourceLocation;
@@ -19,6 +21,7 @@ import com.exodius_software.stepdoc.core.model.StepKind;
 import com.exodius_software.stepdoc.core.model.StepParameter;
 import com.exodius_software.stepdoc.core.usage.StepUsage;
 import com.exodius_software.stepdoc.core.usage.StepUsage.AmbiguousStep;
+import com.exodius_software.stepdoc.core.usage.StepUsage.StepUses;
 import com.exodius_software.stepdoc.core.usage.StepUsage.UndefinedStep;
 
 class CatalogLinterTest {
@@ -81,7 +84,8 @@ class CatalogLinterTest {
     void reportsTheStepsThatFeatureFilesDoNotUse() {
         StepDefinition used = step("an empty cart", "Starts empty", 3);
         StepDefinition unused = step("the cart is empty", "Checks the cart", 8);
-        StepUsage usage = new StepUsage(List.of(unused), List.of(), List.of(), List.of(), "");
+        StepUsage usage = new StepUsage(List.of(new StepUses(used, List.of(new SourceLocation("cart.feature", 3))),
+                new StepUses(unused, List.of())), List.of(), List.of(), List.of(), "");
 
         assertThat(CatalogLinter.lint(catalog(used, unused), usage, ALL_RULES)).extracting(Violation::toString)
                 .containsExactly("[unused-step] steps/CartSteps.java:8 "
@@ -146,13 +150,33 @@ class CatalogLinterTest {
     }
 
     @Test
+    void reportsEachFeatureLineThatUsesADeprecatedStep() {
+        StepDefinition reset = deprecated(step(StepKind.GIVEN, "an empty cart", 3), "use the reset step instead");
+        StepDefinition silent = deprecated(step(StepKind.GIVEN, "a full cart", 5), "");
+        StepDefinition current = step(StepKind.WHEN, "I pay", 9);
+        StepUsage usage = new StepUsage(List.of(
+                new StepUses(reset, List.of(new SourceLocation("cart.feature", 3), new SourceLocation("stock.feature", 7))),
+                new StepUses(silent, List.of(new SourceLocation("cart.feature", 12))),
+                new StepUses(current, List.of(new SourceLocation("cart.feature", 4)))), List.of(), List.of(), List.of(), "");
+
+        assertThat(CatalogLinter.lint(catalog(reset, silent, current), usage, Set.of(LintRule.DEPRECATED_STEP_USED)))
+                .extracting(Violation::toString)
+                .containsExactly(
+                        "[deprecated-step-used] cart.feature:3 Uses step \"an empty cart\", which is deprecated:"
+                                + " use the reset step instead",
+                        "[deprecated-step-used] cart.feature:12 Uses step \"a full cart\", which is deprecated",
+                        "[deprecated-step-used] stock.feature:7 Uses step \"an empty cart\", which is deprecated:"
+                                + " use the reset step instead");
+    }
+
+    @Test
     void readsRuleIdsFromConfiguration() {
         assertThat(LintRule.fromId(" Undocumented-Step ")).isEqualTo(LintRule.UNDOCUMENTED_STEP);
         assertThat(LintRule.DUPLICATE_STEP.id()).isEqualTo("duplicate-step");
         assertThatThrownBy(() -> LintRule.fromId("missing-example"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Unknown rule 'missing-example', expected one of: "
-                        + "undocumented-step, undocumented-parameter, duplicate-step, unused-step, undefined-step, ambiguous-step, source-problem");
+                        + "undocumented-step, undocumented-parameter, duplicate-step, unused-step, undefined-step, ambiguous-step, deprecated-step-used, source-problem");
     }
 
     private static StepCatalog catalog(StepDefinition... steps) {
@@ -167,6 +191,12 @@ class CatalogLinterTest {
     private static StepDefinition step(String expression, String description, int line, StepParameter... parameters) {
         return new StepDefinition("When", StepKind.WHEN, expression, ExpressionSyntax.CUCUMBER_EXPRESSION,
                 description, List.of(parameters), "shop.CartSteps", "step" + line, new SourceLocation(FILE, line));
+    }
+
+    private static StepDefinition deprecated(StepDefinition step, String reason) {
+        return new StepDefinition(step.keyword(), step.kind(), step.expression(), step.syntax(), step.description(),
+                step.parameters(), step.declaringClass(), step.methodName(), step.location(),
+                Optional.of(new Deprecation(reason, "", false)));
     }
 
     private static StepParameter parameter(String name, String description) {

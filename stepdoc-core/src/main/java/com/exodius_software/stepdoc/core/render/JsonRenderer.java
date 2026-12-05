@@ -1,5 +1,7 @@
 package com.exodius_software.stepdoc.core.render;
 
+import static java.util.stream.Collectors.joining;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,6 +11,7 @@ import com.exodius_software.stepdoc.core.model.SourceLocation;
 import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepParameter;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 import com.exodius_software.stepdoc.core.util.EnumNames;
 import com.exodius_software.stepdoc.core.util.Json;
 
@@ -17,7 +20,9 @@ import com.exodius_software.stepdoc.core.util.Json;
  * holds every step in source order, every parameter type and every problem, whatever the
  * options ({@code title}, {@code groupBy}, {@code showSourceLocation} and {@code showProblems}
  * shape documents, not data). Enum values use the same names as the settings
- * ({@code cucumber-expression}, {@code data-table}). {@code formatVersion} changes when a field
+ * ({@code cucumber-expression}, {@code data-table}). A step carries {@code deprecated} only
+ * when it is deprecated, and {@code usage} only when the
+ * feature files were read and its expression could be matched. {@code formatVersion} changes when a field
  * is removed or changes meaning, so that a consumer can tell.
  */
 final class JsonRenderer implements CatalogRenderer {
@@ -26,9 +31,9 @@ final class JsonRenderer implements CatalogRenderer {
     private static final String INDENT = "  ";
 
     @Override
-    public String render(StepCatalog catalog, RenderOptions options) {
+    public String render(StepCatalog catalog, StepUsage usage, RenderOptions options) {
         List<String> steps = new ArrayList<>();
-        catalog.steps().forEach(step -> steps.add(step(step)));
+        catalog.steps().forEach(step -> steps.add(step(step, usage)));
         List<String> types = new ArrayList<>();
         catalog.parameterTypes().forEach(type -> types.add(parameterType(type)));
         List<String> problems = new ArrayList<>();
@@ -40,10 +45,10 @@ final class JsonRenderer implements CatalogRenderer {
                 member("problems", array(problems)))) + "\n";
     }
 
-    private static String step(StepDefinition step) {
+    private static String step(StepDefinition step, StepUsage usage) {
         List<String> parameters = new ArrayList<>();
         step.parameters().forEach(parameter -> parameters.add(parameter(parameter)));
-        return object(List.of(
+        List<String> members = new ArrayList<>(List.of(
                 member("keyword", Json.quote(step.keyword())),
                 member("kind", Json.quote(EnumNames.idOf(step.kind()))),
                 member("expression", Json.quote(step.expression())),
@@ -53,6 +58,21 @@ final class JsonRenderer implements CatalogRenderer {
                 member("declaringClass", Json.quote(step.declaringClass())),
                 member("methodName", Json.quote(step.methodName())),
                 member("location", location(step.location()))));
+        step.deprecation().ifPresent(deprecation -> members.add(member("deprecated", object(List.of(
+                member("reason", Json.quote(deprecation.reason())),
+                member("since", Json.quote(deprecation.since())),
+                member("forRemoval", String.valueOf(deprecation.forRemoval())))))));
+        usage.usesOf(step).ifPresent(uses -> members.add(member("usage", usage(uses))));
+        return object(members);
+    }
+
+    /** {@code {"count": 3, "features": [{"file": "cart.feature", "lines": [4, 12]}]}} */
+    private static String usage(List<SourceLocation> uses) {
+        List<String> features = CatalogLayout.byFeature(uses).stream()
+                .map(feature -> "{\"file\": " + Json.quote(feature.file()) + ", \"lines\": "
+                        + feature.lines().stream().map(String::valueOf).collect(joining(", ", "[", "]")) + "}")
+                .toList();
+        return object(List.of(member("count", String.valueOf(uses.size())), member("features", array(features))));
     }
 
     private static String parameter(StepParameter parameter) {

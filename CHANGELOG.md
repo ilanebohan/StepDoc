@@ -11,6 +11,32 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
+### Added
+
+- `generate` and `publish` show where the `.feature` files use each step: how many step lines,
+  in which files, and "Not used" for a step no feature uses. One line counts once, even in a
+  background or a scenario outline. On by default (`showUsage`); the feature files are found
+  with `featureDirectories`, as for `check`. Nothing is said about usage when the feature files
+  cannot be read. In JSON, a step gains a `usage` field.
+- Deprecated steps are marked in every format, with their reason: `@Deprecated` or a Javadoc
+  `@deprecated` tag on the method, or `@Deprecated` on the class. `since` and `forRemoval` are
+  shown when given. In JSON, a deprecated step gains a `deprecated` field.
+- Rule `deprecated-step-used` reports each line of a `.feature` file that uses a deprecated
+  step, with the reason of the deprecation.
+
+### Changed
+
+- `stepdoc:check` applies the new rule `deprecated-step-used` by default: a build that passed
+  may now fail if its feature files use a deprecated step. Leave the rule out of `rules`, or
+  set `failOnViolation` to `false`, to keep the previous behavior.
+
+### Fixed
+
+- The HTML page no longer scrolls sideways when a table is wider than the screen, on a phone
+  or with long regular expressions: the table scrolls on its own.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

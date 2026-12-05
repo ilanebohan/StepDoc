@@ -14,6 +14,7 @@ New here? The [user guide](docs/user-guide.md) covers everything, step by step.
    recognised (`io.cucumber.java.en`, `io.cucumber.java.de`, ...), and so are steps written
    as lambdas (`cucumber-java8`).
 2. Each step is described by its Javadoc. `@StepDoc` is optional, for example values.
+   A step marked `@Deprecated` (or `@deprecated` in its Javadoc) is shown as deprecated, with its reason.
 3. `stepdoc:generate` writes the catalog in Markdown and HTML.
    `stepdoc:check` fails the build when a step is not documented, or not used by any feature file.
 
@@ -50,7 +51,7 @@ StepDoc is on Maven Central. Add the plugin to the `pom.xml` of your test projec
 <plugin>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-maven-plugin</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
 </plugin>
 ```
 
@@ -60,7 +61,7 @@ To use `@StepDoc`, add the annotations too. It only exists in your sources, so t
 <dependency>
     <groupId>com.exodius-software.stepdoc</groupId>
     <artifactId>stepdoc-annotations</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -69,7 +70,7 @@ To use `@StepDoc`, add the annotations too. It only exists in your sources, so t
 
 ```shell
 mvn stepdoc:generate   # writes target/stepdoc/steps.md and steps.html
-mvn stepdoc:check      # fails the build if a step is undocumented, duplicated, unused, undefined or ambiguous
+mvn stepdoc:check      # fails the build if a step is undocumented, duplicated, unused, undefined, ambiguous or deprecated but used
 mvn stepdoc:publish    # publishes the catalog to a Confluence page, Cloud or Data Center (never bound to a phase)
 ```
 
@@ -113,6 +114,8 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 | `fileName` | `steps` | File name, without extension |
 | `showSourceLocation` | `true` | Adds the file and line of each step |
 | `showProblems` | `true` | Lists what could not be documented |
+| `showUsage` | `true` | Shows where the `.feature` files use each step, and which steps they never use |
+| `featureDirectories` | `src/test/resources` | Where the `.feature` files are, for `showUsage` |
 | `htmlStylesheet` | | CSS file added to the HTML page |
 
 **`check`**
@@ -120,7 +123,7 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 | Setting | Default | |
 |---|---|---|
 | `rules` | all | Rules to apply, comma-separated (see below) |
-| `featureDirectories` | `src/test/resources` | Where the `.feature` files are, for the `unused-step`, `undefined-step` and `ambiguous-step` rules. Several directories can be given, comma-separated; they are searched recursively |
+| `featureDirectories` | `src/test/resources` | Where the `.feature` files are, for the `unused-step`, `undefined-step`, `ambiguous-step` and `deprecated-step-used` rules. Several directories can be given, comma-separated; they are searched recursively |
 | `failOnViolation` | `true` | `false` only prints warnings |
 
 | Rule | Fails when |
@@ -131,6 +134,7 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 | `unused-step` | No `.feature` file uses the step |
 | `undefined-step` | A step of a `.feature` file has no step definition |
 | `ambiguous-step` | A step of a `.feature` file matches several step definitions |
+| `deprecated-step-used` | A step of a `.feature` file uses a deprecated step |
 | `source-problem` | A file cannot be read, or a step and its method disagree on parameters |
 
 **`publish`**
@@ -139,13 +143,13 @@ The [user guide](docs/user-guide.md) explains each setting, each rule and each m
 |---|---|---|
 | `confluence` | required | `baseUrl`, `spaceKey`, `title`, and optionally `type` (`cloud` or `data-center`), `parentTitle` (only used to create the page) and `pageId` |
 | `dryRun` | `false` | Writes the page body to `outputDirectory` without calling Confluence |
-| `groupBy`, `showSourceLocation`, `showProblems` | as for `generate` | |
+| `groupBy`, `showSourceLocation`, `showProblems`, `showUsage`, `featureDirectories` | as for `generate` | |
 
 The account comes from environment variables, never from the pom: `STEPDOC_CONFLUENCE_USER`
 (its email) and `STEPDOC_CONFLUENCE_TOKEN` (an Atlassian API token) for Cloud, a personal access
 token in `STEPDOC_CONFLUENCE_TOKEN` for Data Center.
 
-`unused-step`, `undefined-step` and `ambiguous-step` match the steps of your feature files
+`unused-step`, `undefined-step`, `ambiguous-step` and `deprecated-step-used` match the steps of your feature files
 against your step definitions the way Cucumber does: any Gherkin language, scenario outlines
 with their example values, Cucumber Expressions and regular expressions. If they find no
 feature file, or cannot parse one, they print a warning and report nothing rather than

@@ -7,12 +7,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.exodius_software.stepdoc.core.model.Deprecation;
 import com.exodius_software.stepdoc.core.model.ParameterTypeDefinition;
 import com.exodius_software.stepdoc.core.model.Problem;
+import com.exodius_software.stepdoc.core.model.SourceLocation;
 import com.exodius_software.stepdoc.core.model.StepCatalog;
 import com.exodius_software.stepdoc.core.model.StepDefinition;
 import com.exodius_software.stepdoc.core.model.StepParameter;
 import com.exodius_software.stepdoc.core.render.CatalogLayout.Section;
+import com.exodius_software.stepdoc.core.usage.StepUsage;
 
 /**
  * A single self-contained page: styles and the filter script are inlined, nothing is
@@ -22,16 +25,17 @@ import com.exodius_software.stepdoc.core.render.CatalogLayout.Section;
 final class HtmlRenderer implements CatalogRenderer {
 
     @Override
-    public String render(StepCatalog catalog, RenderOptions options) {
+    public String render(StepCatalog catalog, StepUsage usage, RenderOptions options) {
         List<Section> sections = CatalogLayout.sections(catalog, options.groupBy());
         StringBuilder html = new StringBuilder();
         appendHead(html, options);
         html.append("<body>\n");
-        appendHeader(html, options.title(), catalog, sections);
+        appendHeader(html, options.title(), CatalogLayout.summary(catalog, sections),
+                CatalogLayout.usageSummary(catalog, usage), !sections.isEmpty());
         html.append("<main>\n");
         Map<String, ParameterTypeDefinition> types = CatalogLayout.parameterTypesByName(catalog);
         for (Section section : sections) {
-            appendSection(html, section, options, types);
+            appendSection(html, section, usage, options, types);
         }
         html.append("<p id=\"no-match\" hidden>No step matches the filter.</p>\n");
         if (!types.isEmpty()) {
@@ -55,42 +59,52 @@ final class HtmlRenderer implements CatalogRenderer {
         html.append("</style>\n</head>\n");
     }
 
-    private static void appendHeader(StringBuilder html, String title, StepCatalog catalog, List<Section> sections) {
+    private static void appendHeader(StringBuilder html, String title, String summary, String usageSummary,
+                                     boolean filterable) {
         html.append("<header>\n")
                 .append("<h1>").append(escape(title)).append("</h1>\n")
-                .append("<p class=\"summary\">").append(escape(CatalogLayout.summary(catalog, sections)))
-                .append("</p>\n");
-        if (!sections.isEmpty()) { // nothing to filter on an empty page
+                .append("<p class=\"summary\">").append(escape(summary));
+        if (!usageSummary.isEmpty()) {
+            html.append(" ").append(escape(usageSummary));
+        }
+        html.append("</p>\n");
+        if (filterable) { // nothing to filter on an empty page
             html.append("<input type=\"search\" id=\"filter\" placeholder=\"Filter steps\"")
                     .append(" aria-label=\"Filter steps\">\n");
         }
         html.append("</header>\n");
     }
 
-    private static void appendSection(StringBuilder html, Section section, RenderOptions options,
-                                      Map<String, ParameterTypeDefinition> types) {
+    private static void appendSection(StringBuilder html, Section section, StepUsage usage,
+                                      RenderOptions options, Map<String, ParameterTypeDefinition> types) {
         html.append("<section class=\"group\">\n<h2>").append(escape(section.title())).append("</h2>\n");
         if (!section.subtitle().isEmpty()) {
             html.append("<p class=\"subtitle\"><code>").append(escape(section.subtitle())).append("</code></p>\n");
         }
         html.append("<table>\n<thead><tr><th>Keyword</th><th>Step</th><th>Description</th><th>Parameters</th>");
+        boolean showsUsage = CatalogLayout.showsUsage(usage);
+        if (showsUsage) {
+            html.append("<th>Used</th>");
+        }
         if (options.showSourceLocation()) {
             html.append("<th>Source</th>");
         }
         html.append("</tr></thead>\n<tbody>\n");
         for (StepDefinition step : section.steps()) {
-            appendStep(html, step, options, types);
+            appendStep(html, step, usage, showsUsage, options, types);
         }
         html.append("</tbody>\n</table>\n</section>\n");
     }
 
-    private static void appendStep(StringBuilder html, StepDefinition step, RenderOptions options,
-                                   Map<String, ParameterTypeDefinition> types) {
-        html.append("<tr>")
+    private static void appendStep(StringBuilder html, StepDefinition step, StepUsage usage, boolean showsUsage,
+                                   RenderOptions options, Map<String, ParameterTypeDefinition> types) {
+        html.append(step.deprecation().isPresent() ? "<tr class=\"deprecated\">" : "<tr>")
                 .append("<td><span class=\"keyword keyword-").append(step.kind().name().toLowerCase(Locale.ROOT))
                 .append("\">").append(escape(step.keyword())).append("</span></td>")
                 .append("<td><code class=\"expression\">").append(escape(step.expression())).append("</code></td>")
-                .append("<td>").append(paragraphs(step.description())).append("</td>")
+                .append("<td>");
+        step.deprecation().ifPresent(deprecation -> appendDeprecation(html, deprecation));
+        html.append(paragraphs(step.description())).append("</td>")
                 .append("<td>");
         if (!step.parameters().isEmpty()) {
             html.append("<ul class=\"parameters\">");
@@ -98,10 +112,44 @@ final class HtmlRenderer implements CatalogRenderer {
             html.append("</ul>");
         }
         html.append("</td>");
+        if (showsUsage) {
+            html.append("<td>");
+            usage.usesOf(step).ifPresent(uses -> appendUses(html, uses));
+            html.append("</td>");
+        }
         if (options.showSourceLocation()) {
             html.append("<td class=\"source\">").append(escape(step.location().toString())).append("</td>");
         }
         html.append("</tr>\n");
+    }
+
+    /** The badge, then what the annotation and the {@code @deprecated} tag say. */
+    private static void appendDeprecation(StringBuilder html, Deprecation deprecation) {
+        html.append("<p class=\"deprecation\"><span class=\"badge-deprecated\">Deprecated</span>");
+        String details = CatalogLayout.deprecationDetails(deprecation);
+        if (!details.isEmpty()) {
+            html.append(" (").append(escape(details)).append(")");
+        }
+        if (!deprecation.reason().isEmpty()) {
+            html.append(" ").append(escape(deprecation.reason()).replace("\n\n", "<br>"));
+        }
+        html.append("</p>");
+    }
+
+    /** A grey {@code Not used}, or the count that opens on the feature files and their lines. */
+    private static void appendUses(StringBuilder html, List<SourceLocation> uses) {
+        if (uses.isEmpty()) {
+            html.append("<span class=\"unused\">").append(CatalogLayout.usageLabel(uses)).append("</span>");
+            return;
+        }
+        html.append("<details class=\"usage\"><summary>").append(CatalogLayout.usageLabel(uses))
+                .append("</summary><ul>");
+        CatalogLayout.byFeature(uses).forEach(feature -> html
+                .append("<li><code>").append(escape(feature.file())).append("</code> ")
+                .append(feature.lines().size() == 1 ? "line " : "lines ")
+                .append(feature.lines().stream().map(String::valueOf).collect(joining(", ")))
+                .append("</li>"));
+        html.append("</ul></details>");
     }
 
     private static void appendParameter(StringBuilder html, StepDefinition step, StepParameter parameter,

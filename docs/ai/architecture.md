@@ -6,15 +6,16 @@ make the most common changes. This is not a file tour: read the code for that.
 ## The pipeline
 
 ```
-.java sources ----> parser --> StepCatalog --+--> render --> Markdown / HTML
+.java sources ----> parser --> StepCatalog --+--> render --> Markdown / HTML / Confluence / JSON
                                              +--> lint ----> violations
-.feature files ---> usage ---> StepUsage ----------^
+.feature files ---> usage ---> StepUsage ----+-----^ (render shows it, lint judges it)
 ```
 
 Everything flows through the model. The parser is the only producer of a `StepCatalog`;
 renderers and the linter only consume it and never look at source files. Feature files are a
 second input, read only to tell which steps are used and which are defined: `usage` compares
-them with the catalog.
+them with the catalog. Renderers show that usage when `showUsage` is on, the linter turns it
+into violations.
 
 | Module | Role | Depends on |
 |---|---|---|
@@ -97,7 +98,8 @@ the format: grouping, ordering, section titles, parameter type labels. A rendere
 syntax and escaping. Two formats cannot disagree on content.
 
 **Empty string, never `null`.** Text fields of the model are never `null`; an empty string
-means "not available". Collections are immutable copies.
+means "not available". Collections are immutable copies. A whole optional part, such as the
+`Deprecation` of a step, is an `Optional`.
 
 **The compiler finds missing cases.** Switches on project enums (`LintRule`, `GroupBy`,
 `StepKind`, `StepParameter.Source`) are exhaustive and have no `default`, so adding a constant
@@ -128,14 +130,17 @@ Each recipe lists every place a change must touch. If you find one that is missi
 
 1. Add the constant to `LintRule`, with a Javadoc line saying what it reports.
 2. The build now fails in `CatalogLinter.check`: implement the rule there as a small method.
-   A rule that needs the feature files takes its facts from `StepUsage`, never from the files.
+   A rule that needs the feature files takes its facts from `StepUsage`, never from the files,
+   and is added to `DocumentationChecker.RULES_READING_FEATURES` so that it is skipped with a
+   warning when they cannot be read.
 3. Test it in `CatalogLinterTest`, and update the test that lists the valid rule ids.
 4. Document it: rule tables in `docs/user-guide.md` and `README.md`, Javadoc of `rules` in `CheckMojo`.
 
 **Add an output format**
 
 1. Write a package-private `CatalogRenderer` in `render`. Take sections and labels from
-   `CatalogLayout`; escape every value that comes from the catalog.
+   `CatalogLayout`, including the usage ones (`showsUsage`, `usageLabel`, `byFeature`);
+   escape every value that comes from the catalog or from the feature files.
 2. Register it in `OutputFormat` with its file extension.
 3. Test it like `MarkdownRendererTest`, including escaping, and update `OutputFormatTest`.
 4. Document it: `formats` in `docs/user-guide.md`, in `README.md` and in the Javadoc of `GenerateMojo`.
@@ -151,8 +156,10 @@ Each recipe lists every place a change must touch. If you find one that is missi
 **Add information to the model**
 
 1. Add the field to the record, with its `@param` line and its null check in the compact constructor.
-2. Fill it in the parser, show it in **both** renderers, and decide whether the linter cares.
-3. Update the test builders (`TestSteps`, the helpers of `CatalogLinterTest`).
+2. Fill it in the parser, show it in **every** renderer (JSON included), and decide whether the linter cares.
+3. Update the test builders (`TestSteps`, the helpers of `CatalogLinterTest`). For a record used
+   outside core, a constructor without the new field keeps existing callers compiling, as
+   `StepDefinition` does for `deprecation`.
 
 **Change what the parser understands**
 

@@ -27,6 +27,7 @@ final class HtmlAssets {
             main { padding: 8px 32px 48px; }
             h2 { margin: 32px 0 4px; font-size: 19px; }
             .subtitle { margin: 0 0 12px; color: var(--muted); }
+            .group { overflow-x: auto; }
             table { width: 100%; border-collapse: collapse; }
             th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); }
             th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--surface); }
@@ -42,6 +43,13 @@ final class HtmlAssets {
             .parameters .name { font-weight: 600; }
             .examples, .matching { color: var(--muted); }
             .source { color: var(--muted); font-size: 13px; white-space: nowrap; }
+            .deprecated .expression { text-decoration: line-through; }
+            .deprecation { color: var(--muted); }
+            .badge-deprecated { display: inline-block; padding: 0 6px; border-radius: 10px; font-size: 12px;
+              font-weight: 600; color: #ffffff; background: var(--other); }
+            .unused { color: var(--muted); font-style: italic; white-space: nowrap; }
+            .usage summary { cursor: pointer; white-space: nowrap; }
+            .usage ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
             .problems li { margin-bottom: 4px; }
             #no-match { color: var(--muted); }
             """;

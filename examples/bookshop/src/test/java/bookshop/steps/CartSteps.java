@@ -31,7 +31,9 @@ public class CartSteps {
      * Fills the cart from a table with one row per book.
      *
      * @param books columns {@code title} and {@code quantity}
+     * @deprecated add the books one by one with "I add {int} copies of {string}"
      */
+    @Deprecated(since = "0.3")
     @Given("a cart with these books:")
     public void cartWithBooks(DataTable books) {
     }
