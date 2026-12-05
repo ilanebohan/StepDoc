@@ -11,6 +11,8 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
 ### Added
 
 - `generate` and `publish` show where the `.feature` files use each step: how many step lines,
