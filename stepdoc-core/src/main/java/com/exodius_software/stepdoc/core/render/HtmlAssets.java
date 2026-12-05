@@ -27,6 +27,7 @@ final class HtmlAssets {
             main { padding: 8px 32px 48px; }
             h2 { margin: 32px 0 4px; font-size: 19px; }
             .subtitle { margin: 0 0 12px; color: var(--muted); }
+            .group { overflow-x: auto; }
             table { width: 100%; border-collapse: collapse; }
             th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); }
             th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--surface); }
