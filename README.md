@@ -1,11 +1,15 @@
 # StepDoc
 
 [![CI](https://github.com/ilanebohan/StepDoc/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ilanebohan/StepDoc/actions/workflows/ci.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/com.exodius-software.stepdoc/stepdoc-maven-plugin)](https://central.sonatype.com/artifact/com.exodius-software.stepdoc/stepdoc-maven-plugin)
+[![Documentation](https://img.shields.io/badge/docs-technical%20guide-blue)](https://exodius-software.atlassian.net/wiki/external/YjYzNGY0OTA4NDI5NGJiYTgyOTMzNWE1NTYwMmIwYzQ)
+[![Live example](https://img.shields.io/badge/live%20example-bookshop%20catalog-blue)](https://exodius-software.atlassian.net/wiki/external/N2ZjM2FlMmQ5MzE1NGRjOGE3ZmI5ZTg0MmRjNzcwZTM)
 
 StepDoc turns your Cucumber step definitions into a searchable catalog, and checks
 that every step is documented.
 
 New here? The [user guide](docs/user-guide.md) covers everything, step by step.
+On Confluence: the [technical guide](https://exodius-software.atlassian.net/wiki/external/YjYzNGY0OTA4NDI5NGJiYTgyOTMzNWE1NTYwMmIwYzQ), and a [live example](https://exodius-software.atlassian.net/wiki/external/N2ZjM2FlMmQ5MzE1NGRjOGE3ZmI5ZTg0MmRjNzcwZTM) of a published catalog.
 
 ## How it works
 
@@ -166,6 +170,8 @@ at the root, run from that folder:
 
 `check` fails on purpose: the example contains undocumented, unused, undefined, ambiguous
 and broken steps.
+
+The catalog of this example, published to Confluence, is online: [Bookshop step catalog](https://exodius-software.atlassian.net/wiki/external/N2ZjM2FlMmQ5MzE1NGRjOGE3ZmI5ZTg0MmRjNzcwZTM).
 
 ## Contributing
 
