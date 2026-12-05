@@ -129,7 +129,7 @@ class HtmlRendererTest {
         assertThat(html)
                 .contains("<tr class=\"deprecated\"><td>")
                 .contains("<td><p class=\"deprecation\"><span class=\"badge-deprecated\">Deprecated</span>"
-                        + " (since 0.3, removal planned) use &lt;reset&gt; instead</p><p>Empties the cart.</p></td>")
+                        + " (since 0.3, removal planned): use &lt;reset&gt; instead</p><p>Empties the cart.</p></td>")
                 .contains("<td><p class=\"deprecation\"><span class=\"badge-deprecated\">Deprecated</span></p></td>")
                 .contains(".deprecated .expression { text-decoration: line-through; }");
     }

@@ -393,7 +393,7 @@ pom: StepDoc only reads it from the environment, and never prints it.
 | `confluence` / `title` | required | Title of the page. StepDoc finds the page by this exact title in the space |
 | `confluence` / `parentTitle` | root of the space | Page to create it under. Only used when the page is created: StepDoc never moves a page |
 | `confluence` / `pageId` | | Id of the page, see below |
-| `dryRun` | `false` | Writes the page body to `outputDirectory` and says where it would go, without calling Confluence or needing a token |
+| `dryRun` | `false` | Writes the page body to `outputDirectory` and says where it would go, without calling Confluence or needing a token. On the command line it is `-Dstepdoc.publish.dryRun`, not `-Dstepdoc.dryRun` |
 | `groupBy`, `showSourceLocation`, `showProblems`, `showUsage`, `featureDirectories` | as for `generate` | |
 
 **StepDoc only overwrites its own pages.** Each page it publishes carries a hidden marker (a

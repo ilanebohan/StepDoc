@@ -11,6 +11,13 @@ break one of them; such a change is listed under "Changed" or "Removed". The cla
 
 ## [Unreleased]
 
+### Fixed
+
+- In HTML and Confluence, the reason of a deprecated step is now introduced by a colon, as in
+  Markdown: "Deprecated (since 0.3): use ... instead".
+- The README and the user guide now say that `dryRun` is set with `-Dstepdoc.publish.dryRun`
+  on the command line.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added
