@@ -73,7 +73,7 @@
         <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
 
         <compiler-plugin.version>3.16.0</compiler-plugin.version>
-        <surefire-plugin.version>3.6.1</surefire-plugin.version>
+        <surefire-plugin.version>3.7.0</surefire-plugin.version>
         <jar-plugin.version>3.5.1</jar-plugin.version>
         <source-plugin.version>3.4.0</source-plugin.version>
         <clean-plugin.version>3.5.0</clean-plugin.version>
