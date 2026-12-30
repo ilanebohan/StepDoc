@@ -153,7 +153,6 @@ bookshop.steps.CartSteps.cartIsEmpty() # the cart is empty</code></pre>
 <tr role="row"><th role="rowheader" scope="row">What counts as used</th><td role="cell">Steps of the scenarios in the run</td><td role="cell">Steps of every feature file it reads, whatever the tags</td></tr>
 <tr role="row"><th role="rowheader" scope="row">Can fail the build</th><td role="cell">No, it writes a report</td><td role="cell">Yes, or only warn</td></tr>
 <tr role="row"><th role="rowheader" scope="row">Your own parameter types</th><td role="cell">Always known, since your code is loaded</td><td role="cell">Known when declared in the sources it reads</td></tr>
-<tr role="row"><th role="rowheader" scope="row">Step definitions in Kotlin or Scala</th><td role="cell">Yes, it works on compiled code</td><td role="cell">No, only Java sources</td></tr>
 </tbody>
 </table>
 <p>For a one-time cleanup of a project that builds, the Cucumber plugin is enough. StepDoc is useful when you want to keep unused steps from coming back.</p>
