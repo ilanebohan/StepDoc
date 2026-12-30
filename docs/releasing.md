@@ -39,7 +39,7 @@ In the commands below, replace `1.2.3` with the version you release.
    Then, by hand:
    - `CHANGELOG.md`: rename "Unreleased" to `[1.2.3] - YYYY-MM-DD` and add an empty
      "Unreleased" section above it;
-   - `README.md`, `docs/user-guide.md`, `site/index.html` and `examples/bookshop/pom.xml`: replace the previous
+   - `README.md`, `docs/user-guide.md`, the pages of `site/` and `examples/bookshop/pom.xml`: replace the previous
      version with `1.2.3`. For the first release, also remove the paragraphs that tell users
      to install StepDoc locally.
 
@@ -68,7 +68,7 @@ In the commands below, replace `1.2.3` with the version you release.
    ```
 
    Put the same version in `examples/bookshop/pom.xml`: the example runs against the build of
-   the repository. `README.md`, the user guide and `site/index.html` keep the released version, the one users install.
+   the repository. `README.md`, the user guide and the pages of `site/` keep the released version, the one users install.
 
 ## If something goes wrong
 

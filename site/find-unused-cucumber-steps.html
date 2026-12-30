@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to find unused Cucumber step definitions in Java | StepDoc</title>
+<meta name="description" content="Two ways to find unused Cucumber steps in a Java project: the unused plugin built into Cucumber-JVM, and StepDoc, which can fail the Maven build.">
+<link rel="canonical" href="https://ilanebohan.github.io/StepDoc/find-unused-cucumber-steps.html">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="StepDoc">
+<meta property="og:title" content="How to find unused Cucumber step definitions in Java">
+<meta property="og:description" content="Two ways to do it, with Cucumber-JVM alone or with StepDoc, and what each one can miss.">
+<meta property="og:url" content="https://ilanebohan.github.io/StepDoc/find-unused-cucumber-steps.html">
+<meta property="og:image" content="https://ilanebohan.github.io/StepDoc/images/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A StepDoc catalog listing the Cucumber steps of a bookshop project">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to find unused Cucumber step definitions in Java">
+<meta name="twitter:description" content="Two ways to do it, with Cucumber-JVM alone or with StepDoc, and what each one can miss.">
+<meta name="twitter:image" content="https://ilanebohan.github.io/StepDoc/images/social-card.png">
+<meta name="twitter:image:alt" content="A StepDoc catalog listing the Cucumber steps of a bookshop project">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d6b45'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h9' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "How to find unused Cucumber step definitions in Java",
+  "description": "Two ways to find unused Cucumber steps in a Java project: the unused plugin built into Cucumber-JVM, and StepDoc, which can fail the Maven build.",
+  "url": "https://ilanebohan.github.io/StepDoc/find-unused-cucumber-steps.html",
+  "image": "https://ilanebohan.github.io/StepDoc/images/social-card.png",
+  "inLanguage": "en"
+}
+</script>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #14261d; --muted: #4e6358; --line: #cddad2; --panel: #eff5f1; --link: #1d6b45;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #10201a; --fg: #e3eee7; --muted: #a3b8ac; --line: #2f473b; --panel: #182c23; --link: #7fd6a4; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 1.0625rem/1.6 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.page { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+main { max-width: 52rem; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible, pre:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; }
+code { font-size: .9em; overflow-wrap: anywhere; }
+pre { margin: 0 0 20px; padding: 20px 24px; overflow-x: auto; border-radius: 8px; background: var(--panel);
+  font-size: .875rem; line-height: 1.7; }
+pre code { font-size: inherit; }
+.wrap { white-space: pre-wrap; }
+/* Keeps "-D" and its property together: a line only breaks between two options. */
+.option { display: inline-block; }
+.whole { white-space: nowrap; }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; padding: 20px 0; }
+.name { font-weight: 700; font-size: 1.25rem; color: inherit; text-decoration: none; }
+.name:hover { text-decoration: underline; }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+
+h1, h2 { line-height: 1.15; font-weight: 700; text-wrap: balance; }
+h1 { margin: 56px 0 24px; font-size: clamp(2.125rem, 5vw, 3.25rem); letter-spacing: -.025em; }
+h2 { margin: 72px 0 16px; font-size: clamp(1.5rem, 3.2vw, 2rem); letter-spacing: -.015em; }
+p, li { max-width: 68ch; }
+p { margin: 0 0 16px; }
+ul, ol { margin: 0 0 16px; padding-left: 1.4em; }
+li { margin-bottom: 10px; }
+.answer { font-size: 1.1875rem; line-height: 1.55; }
+
+table { width: 100%; margin: 24px 0; border-collapse: collapse; font-size: 1rem; }
+th, td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th, thead td { border-bottom-color: var(--fg); }
+tbody th { width: 30%; font-weight: 600; }
+
+footer { margin-top: 88px; padding: 28px 0 48px; border-top: 1px solid var(--line); color: var(--muted); }
+footer p { margin: 0; }
+
+@media (max-width: 800px) {
+  h1 { margin-top: 32px; }
+  h2 { margin-top: 56px; }
+  pre { padding: 16px; font-size: .8125rem; }
+  /* Three columns are too narrow here: each question goes above its two answers. */
+  table, thead, tbody { display: block; }
+  tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; border-bottom: 1px solid var(--line); padding: 12px 0; }
+  thead tr { border-bottom-color: var(--fg); }
+  th, td { padding: 0; border: 0; }
+  thead td { display: none; }
+  tbody th { grid-column: 1 / -1; width: auto; margin-bottom: 4px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top">
+<a class="name" href="./">StepDoc</a>
+<nav aria-label="Main">
+<a href="demo/steps.html">Live demo</a>
+<a href="https://github.com/ilanebohan/StepDoc/blob/develop/docs/user-guide.md">User guide</a>
+<a href="https://github.com/ilanebohan/StepDoc">GitHub</a>
+<a href="https://central.sonatype.com/artifact/com.exodius-software.stepdoc/stepdoc-maven-plugin">Maven Central</a>
+</nav>
+</header>
+
+<main>
+<h1>How to find unused Cucumber step definitions in Java</h1>
+<p class="answer">Cucumber-JVM can do it on its own: run your scenarios with its built-in <code>unused</code> plugin, in dry-run mode, and it writes the list of step definitions that no scenario matched.</p>
+<p class="answer">If you want the build to fail when an unused step appears, or if the project does not compile, StepDoc finds them from the source files with a Maven command.</p>
+
+<h2 id="cucumber">With <span class="whole">Cucumber-JVM:</span> the <code>unused</code> plugin</h2>
+<p>If you run Cucumber through the JUnit Platform engine, set two properties:</p>
+<pre class="wrap"><code>mvn test <span class="option">-Dcucumber.plugin=unused:target/unused-steps.txt</span> <span class="option">-Dcucumber.execution.dry-run=true</span></code></pre>
+<p>In a dry run, Cucumber matches every step but skips the code behind it, so nothing is really tested. Here is the file it writes for a small bookshop project, with Cucumber-JVM 8.1.0:</p>
+<pre tabindex="0" aria-label="Report of the unused plugin"><code>1 unused step definition(s)
+
+Location                               Expression
+bookshop.steps.CartSteps.cartIsEmpty() # the cart is empty</code></pre>
+<p>Three things to know:</p>
+<ul>
+<li>The project has to compile, because Cucumber loads your step classes.</li>
+<li>“Unused” means unused <strong>by this run</strong>. If you filter by tag or run only some features, the steps of the scenarios left out are listed too. Run everything before you trust the list.</li>
+<li>It is a report: unused steps do not fail the build.</li>
+</ul>
+<p>The plugin is listed in the <a href="https://github.com/cucumber/cucumber-jvm/blob/main/cucumber-core/src/main/resources/io/cucumber/core/options/USAGE.txt">Cucumber-JVM command line options</a>, and the two properties in the <a href="https://github.com/cucumber/cucumber-jvm/blob/main/cucumber-junit-platform-engine/README.md">JUnit Platform engine documentation</a>.</p>
+
+<h2 id="stepdoc">With StepDoc: a check in the Maven build</h2>
+<p>StepDoc is an open source Maven plugin that documents and checks Cucumber steps. It reads your Java step definitions and your <code>.feature</code> files as text, then matches them with Cucumber’s own expression library. Declare it in the <code>pom.xml</code> of the module that holds your steps:</p>
+<pre tabindex="0" aria-label="Plugin declaration for pom.xml"><code>&lt;plugin&gt;
+    &lt;groupId&gt;com.exodius-software.stepdoc&lt;/groupId&gt;
+    &lt;artifactId&gt;stepdoc-maven-plugin&lt;/artifactId&gt;
+    &lt;version&gt;0.4.0&lt;/version&gt;
+&lt;/plugin&gt;</code></pre>
+<p>Then run only the rule about unused steps:</p>
+<pre class="wrap"><code>mvn stepdoc:check <span class="option">-Dstepdoc.rules=unused-step</span></code></pre>
+<p>On the <a href="https://github.com/ilanebohan/StepDoc/tree/develop/examples/bookshop">bookshop example of the StepDoc repository</a>, it prints the file and line of each unused step, then fails the build:</p>
+<pre class="wrap"><code>[ERROR] [unused-step] bookshop/steps/CartSteps.java:46 Step "the cart is empty" is not used by any feature file
+[ERROR] [unused-step] bookshop/steps/CheckoutSteps.java:26 Step "my order number is {int}" is not used by any feature file</code></pre>
+<p>To get the same list as warnings and let the build pass:</p>
+<pre class="wrap"><code>mvn stepdoc:check <span class="option">-Dstepdoc.rules=unused-step</span> <span class="option">-Dstepdoc.failOnViolation=false</span></code></pre>
+<p>The catalog written by <code>mvn stepdoc:generate</code> shows the same information for people who do not read build logs: each step says where it is used, or “Not used”. You can see it in the <a href="demo/steps.html">bookshop step catalog</a>.</p>
+
+<h2 id="comparison">Which one to choose</h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><td></td><th role="columnheader" scope="col">Cucumber <code>unused</code></th><th role="columnheader" scope="col">StepDoc</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th role="rowheader" scope="row">Something to add to the project</th><td role="cell">Nothing if you already run Cucumber</td><td role="cell">A Maven plugin</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Project must compile</th><td role="cell">Yes</td><td role="cell">No</td></tr>
+<tr role="row"><th role="rowheader" scope="row">What counts as used</th><td role="cell">Steps of the scenarios in the run</td><td role="cell">Steps of every feature file it reads, whatever the tags</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Can fail the build</th><td role="cell">No, it writes a report</td><td role="cell">Yes, or only warn</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Your own parameter types</th><td role="cell">Always known, since your code is loaded</td><td role="cell">Known when declared in the sources it reads</td></tr>
+</tbody>
+</table>
+<p>For a one-time cleanup of a project that builds, the Cucumber plugin is enough. StepDoc is useful when you want to keep unused steps from coming back.</p>
+
+<h2 id="limits">What StepDoc can get wrong</h2>
+<p>It never runs your code, so some answers depend on what it can read.</p>
+<ul>
+<li><strong>A used step reported as unused.</strong> This happens when the features that use it are not in the directories StepDoc reads: another module, another repository, or a folder other than <code>src/test/resources</code>. List your directories with <code class="option">-Dstepdoc.featureDirectories</code>.</li>
+<li><strong>An unused step that is not reported.</strong> A parameter type declared outside the scanned sources, such as <code>{color}</code> from a dependency, is assumed to match any text. A step used only by scenarios you never run also counts as used, because StepDoc ignores tags.</li>
+<li><strong>A step it does not see.</strong> Steps written in Kotlin, Scala or Groovy, and steps that come from a dependency, are not checked.</li>
+</ul>
+<p>If it finds no feature file at all, or cannot parse one of them, it prints a warning and reports no unused step.</p>
+
+<h2 id="before-deleting">Before you delete an unused step</h2>
+<ol>
+<li>Check that no other project uses it, if your step definitions are shared.</li>
+<li>Look for Java code that calls the method directly. Remove only the step annotation if something does.</li>
+<li>Ask whether a scenario is about to use it: some steps are written ahead of their scenario.</li>
+<li>Delete it, together with the helper code that only it used, then run the whole test suite.</li>
+</ol>
+</main>
+
+<footer>
+<p>Next: see <a href="./">what else StepDoc does for your Cucumber step definitions</a>, or read about <a href="https://github.com/ilanebohan/StepDoc/blob/develop/docs/user-guide.md#rules">all the rules of <code>stepdoc:check</code></a>.</p>
+</footer>
+</div>
+</body>
+</html>
