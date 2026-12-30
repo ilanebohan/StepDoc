@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StepDoc: Cucumber step definition documentation for Java</title>
+<meta name="description" content="Maven plugin that turns the Cucumber step definitions of a Java project into a searchable catalog, and fails the build when a step is undocumented or unused.">
+<link rel="canonical" href="https://ilanebohan.github.io/StepDoc/">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StepDoc">
+<meta property="og:title" content="StepDoc: Cucumber step definition documentation for Java">
+<meta property="og:description" content="Find the Cucumber step that already exists instead of writing it again. A Maven plugin for Java projects.">
+<meta property="og:url" content="https://ilanebohan.github.io/StepDoc/">
+<meta property="og:image" content="https://ilanebohan.github.io/StepDoc/images/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A StepDoc catalog listing the Cucumber steps of a bookshop project">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="StepDoc: Cucumber step definition documentation for Java">
+<meta name="twitter:description" content="Find the Cucumber step that already exists instead of writing it again. A Maven plugin for Java projects.">
+<meta name="twitter:image" content="https://ilanebohan.github.io/StepDoc/images/social-card.png">
+<meta name="twitter:image:alt" content="A StepDoc catalog listing the Cucumber steps of a bookshop project">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d6b45'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h9' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "StepDoc",
+  "description": "Maven plugin that turns the Cucumber step definitions of a Java project into a searchable catalog, and checks that every step is documented and used.",
+  "url": "https://ilanebohan.github.io/StepDoc/",
+  "image": "https://ilanebohan.github.io/StepDoc/images/social-card.png",
+  "codeRepository": "https://github.com/ilanebohan/StepDoc",
+  "programmingLanguage": "Java",
+  "license": "https://opensource.org/licenses/MIT"
+}
+</script>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #14261d; --muted: #4e6358; --line: #cddad2; --panel: #eff5f1;
+  --link: #1d6b45; --button-fg: #ffffff;
+  --text-mark: #ffe58f; --first-mark: #bfe0ff; --second-mark: #e3d0ff; --step-mark: #bdebcb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10201a; --fg: #e3eee7; --muted: #a3b8ac; --line: #2f473b; --panel: #182c23;
+    --link: #7fd6a4; --button-fg: #10201a;
+    --text-mark: #5d4c0c; --first-mark: #1d4a70; --second-mark: #523a78; --step-mark: #1f5c3a;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 1.0625rem/1.6 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.page { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible, pre:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; }
+code { font-size: .9em; }
+pre { margin: 0; padding: 20px 24px; overflow-x: auto; background: var(--panel); font-size: .875rem; line-height: 1.7; }
+pre code { font-size: inherit; }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; padding: 20px 0; }
+.name { font-weight: 700; font-size: 1.25rem; }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+h1 { max-width: 22ch; margin: 56px 0 24px; font-size: clamp(2.25rem, 6vw, 4rem); font-weight: 700; letter-spacing: -.025em; }
+h2 { margin: 0 0 16px; font-size: clamp(1.625rem, 3.5vw, 2.25rem); font-weight: 700; letter-spacing: -.015em; }
+h3 { margin: 0 0 8px; font-size: 1.1875rem; line-height: 1.35; }
+p { max-width: 68ch; margin: 0 0 16px; }
+.pitch { max-width: 58ch; font-size: 1.25rem; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 32px 0 48px; max-width: none; }
+.button { padding: 12px 22px; border-radius: 6px; background: var(--link); color: var(--button-fg); font-weight: 600; text-decoration: none; }
+.button:hover { text-decoration: underline; }
+
+figure { margin: 0; }
+figcaption { margin-top: 12px; color: var(--muted); font-size: .9375rem; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+section { margin-top: 104px; }
+
+mark { color: inherit; border-radius: 3px; padding: 2px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.m-step { background: var(--step-mark); } .m-text { background: var(--text-mark); }
+.m-first { background: var(--first-mark); } .m-second { background: var(--second-mark); }
+.source { margin-top: 32px; border-radius: 8px 8px 0 0; }
+.entry { display: grid; grid-template-columns: auto 1.1fr 1.2fr 1.9fr auto; margin: 0;
+  border: 2px solid var(--fg); border-radius: 0 0 8px 8px; }
+.entry > div { padding: 16px 18px; }
+.entry dt { margin-bottom: 6px; color: var(--muted); font-size: .875rem; font-weight: 600; }
+.entry dd { margin: 0; font-size: .9688rem; }
+.entry dd + dd { margin-top: 10px; }
+
+.goals { margin: 32px 0 0; }
+.goal { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 8px 40px; padding: 28px 0; border-top: 1px solid var(--line); }
+.goal h3 code { font-size: 1em; }
+.goal pre { border-radius: 8px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.option { white-space: nowrap; }
+.goal p:last-child { margin-bottom: 0; }
+
+.install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 24px 56px; align-items: start; }
+.install pre { border-radius: 8px; }
+.install pre + p { margin: 24px 0 12px; }
+
+.faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 56px; margin-top: 32px; }
+.faq p { margin: 0; }
+footer { margin-top: 104px; padding: 28px 0 48px; border-top: 1px solid var(--line); color: var(--muted); }
+footer p { margin: 0; }
+
+@media (max-width: 800px) {
+  h1 { margin-top: 32px; }
+  section { margin-top: 72px; }
+  .entry, .goal, .install, .faq { grid-template-columns: minmax(0, 1fr); }
+  .entry > div { padding: 12px 18px; }
+  .entry > div:first-child { padding-top: 18px; }
+  .entry > div:last-child { padding-bottom: 18px; }
+  .entry dt { margin-bottom: 2px; }
+  /* The whole screenshot would be unreadable at this width: show its left part, larger. */
+  .shot img { height: 420px; object-fit: cover; object-position: 0 0; }
+  pre { padding: 16px; font-size: .8125rem; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top">
+<span class="name">StepDoc</span>
+<nav aria-label="Main">
+<a href="demo/steps.html">Live demo</a>
+<a href="https://github.com/ilanebohan/StepDoc/blob/develop/docs/user-guide.md">User guide</a>
+<a href="https://github.com/ilanebohan/StepDoc">GitHub</a>
+<a href="https://central.sonatype.com/artifact/com.exodius-software.stepdoc/stepdoc-maven-plugin">Maven Central</a>
+</nav>
+</header>
+
+<main>
+<h1>A searchable catalog of your Cucumber step definitions</h1>
+<p class="pitch">StepDoc is a Maven plugin that documents the Cucumber steps of a Java project. Find the step that already exists instead of writing it again, and fail the build when one is undocumented or unused.</p>
+<p class="actions"><a class="button" href="demo/steps.html">Open the demo catalog</a> <a href="#install">Add StepDoc to a pom.xml</a></p>
+
+<figure class="shot">
+<img src="images/catalog.png" width="2480" height="1384" alt="StepDoc HTML catalog of a bookshop project: a search box above a table of Cucumber steps, each with its keyword, description, parameters with example values, number of uses and source line.">
+<figcaption>The HTML catalog of the bookshop example, as StepDoc generates it.</figcaption>
+</figure>
+
+<section aria-labelledby="entry">
+<h2 id="entry">From a Java step definition to its catalog entry</h2>
+<p>StepDoc reads the Javadoc you already write. The <code>@StepDoc</code> annotation is optional: use it to give example values. Matching colors show where each part of the entry comes from.</p>
+<pre class="source" tabindex="0" aria-label="Java step definition"><code>/**
+ * <mark class="m-text">Adds copies of a catalog book to the cart. The cart is created if needed.</mark>
+ */
+@StepDoc(params = {
+        @StepDoc.Param(description = "<mark class="m-first">Number of copies, at least 1</mark>",
+                       examples = {"<mark class="m-first">1</mark>", "<mark class="m-first">3</mark>"}),
+        @StepDoc.Param(description = "<mark class="m-second">Book title, exactly as shown in the catalog</mark>",
+                       examples = {"<mark class="m-second">Dune</mark>", "<mark class="m-second">Neuromancer</mark>"})
+})
+@<mark class="m-step">When</mark>("<mark class="m-step">I add {int} copies of {string}</mark>")
+public void addCopies(int <mark class="m-first">quantity</mark>, String <mark class="m-second">title</mark>) { ... }</code></pre>
+<dl class="entry">
+<div><dt>Keyword</dt><dd><mark class="m-step">When</mark></dd></div>
+<div><dt>Step</dt><dd><code><mark class="m-step">I add {int} copies of {string}</mark></code></dd></div>
+<div><dt>Description</dt><dd><mark class="m-text">Adds copies of a catalog book to the cart. The cart is created if needed.</mark></dd></div>
+<div><dt>Parameters</dt>
+<dd><mark class="m-first"><strong>quantity</strong> <code>{int}</code> Number of copies, at least 1, e.g. <code>1</code>, <code>3</code></mark></dd>
+<dd><mark class="m-second"><strong>title</strong> <code>{string}</code> Book title, exactly as shown in the catalog, e.g. <code>Dune</code>, <code>Neuromancer</code></mark></dd></div>
+<div><dt>Used</dt><dd>1 use</dd></div>
+</dl>
+</section>
+
+<section aria-labelledby="goals">
+<h2 id="goals">Generate, check and publish the step documentation</h2>
+<p>The plugin has three goals. Each one reads your sources as text: no test is run.</p>
+<div class="goals">
+<div class="goal">
+<h3><code>stepdoc:generate</code></h3>
+<div>
+<p>Writes the catalog in Markdown and HTML. The HTML page is a single file with a search box and a dark mode. Confluence and JSON output are available too.</p>
+<p>When StepDoc can read your feature files, each step shows where they use it.</p>
+</div>
+</div>
+<div class="goal">
+<h3><code>stepdoc:check</code></h3>
+<div>
+<p>Fails the build when a step is undocumented, duplicated, unused, undefined, ambiguous, or deprecated but still used. Two of the lines it prints for the bookshop example:</p>
+<pre aria-label="Output of stepdoc:check"><code>[undocumented-step] bookshop/steps/CartSteps.java:46 Step "the cart is empty" has no description
+[unused-step] bookshop/steps/CartSteps.java:46 Step "the cart is empty" is not used by any feature file</code></pre>
+</div>
+</div>
+<div class="goal">
+<h3><code>stepdoc:publish</code></h3>
+<div>
+<p>Publishes the catalog to a Confluence page, on Cloud or Data Center. It only runs when you call it, and reads the account from environment variables, never from the <code>pom.xml</code>.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="install">
+<h2 id="install">Add StepDoc to your Maven project</h2>
+<div class="install">
+<div>
+<p>Declare the plugin in the <code>pom.xml</code> of the module that holds your step definitions. It is on <a href="https://central.sonatype.com/artifact/com.exodius-software.stepdoc/stepdoc-maven-plugin">Maven Central</a> and needs Java 17 and Maven 3.9, or newer.</p>
+<p>The <a href="https://github.com/ilanebohan/StepDoc/blob/develop/docs/user-guide.md">StepDoc user guide</a> covers every setting, the optional <code>@StepDoc</code> annotation, and how to adopt the checks one by one on an existing project.</p>
+</div>
+<div>
+<pre tabindex="0" aria-label="Plugin declaration for pom.xml"><code>&lt;plugin&gt;
+    &lt;groupId&gt;com.exodius-software.stepdoc&lt;/groupId&gt;
+    &lt;artifactId&gt;stepdoc-maven-plugin&lt;/artifactId&gt;
+    &lt;version&gt;0.4.0&lt;/version&gt;
+&lt;/plugin&gt;</code></pre>
+<p>Then write the catalog to <code>target/stepdoc</code>:</p>
+<pre tabindex="0" aria-label="Command that generates the catalog"><code>mvn stepdoc:generate</code></pre>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="faq">
+<h2 id="faq">Frequently asked questions</h2>
+<div class="faq">
+<div>
+<h3>How do I list all the Cucumber steps of a Java project?</h3>
+<p>Add the plugin and run <code>mvn stepdoc:generate</code>. It lists the steps found in <code>src/test/java</code>, or in the source directories you set, in <code>steps.md</code> and <code>steps.html</code>.</p>
+</div>
+<div>
+<h3>How do I find unused Cucumber steps?</h3>
+<p>The catalog marks them “Not used”. To list only those, run <code>mvn stepdoc:check <span class="option">-Dstepdoc.rules=unused-step</span></code>. Add <code class="option">-Dstepdoc.failOnViolation=false</code> to get warnings without failing the build.</p>
+</div>
+<div>
+<h3>Does my project have to compile?</h3>
+<p>No. StepDoc reads the source files as text. It works on a project that does not build, and never starts your tests or your application.</p>
+</div>
+<div>
+<h3>Do I have to annotate every step?</h3>
+<p>No. The description comes from the Javadoc of the step method, and <code>@param</code> tags describe its parameters.</p>
+</div>
+<div>
+<h3>Which step definitions does it recognise?</h3>
+<p>Java step annotations of every Gherkin language, and steps written as lambdas with <code>cucumber-java8</code>. Step definitions written in Kotlin, Scala or Groovy are not supported.</p>
+</div>
+<div>
+<h3>Can I try it without installing anything?</h3>
+<p>Yes, <a href="demo/steps.html">browse the bookshop step catalog</a>. Some of its steps are undocumented, unused or broken on purpose, to show how StepDoc reports them.</p>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+<p>StepDoc is open source under the <a href="https://github.com/ilanebohan/StepDoc/blob/develop/LICENSE">MIT license</a>. Questions and bugs go to the <a href="https://github.com/ilanebohan/StepDoc/issues">issue tracker</a>.</p>
+</footer>
+</div>
+</body>
+</html>

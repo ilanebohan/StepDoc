@@ -3,10 +3,13 @@
 [![CI](https://github.com/ilanebohan/StepDoc/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ilanebohan/StepDoc/actions/workflows/ci.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/com.exodius-software.stepdoc/stepdoc-maven-plugin)](https://central.sonatype.com/artifact/com.exodius-software.stepdoc/stepdoc-maven-plugin)
 
-**[Documentation](https://exodius-software.atlassian.net/wiki/external/YjYzNGY0OTA4NDI5NGJiYTgyOTMzNWE1NTYwMmIwYzQ)** · **[Live example](https://exodius-software.atlassian.net/wiki/external/N2ZjM2FlMmQ5MzE1NGRjOGE3ZmI5ZTg0MmRjNzcwZTM)** (the step catalog of the bookshop example)
+**[Website](https://ilanebohan.github.io/StepDoc/)** · **[Documentation](https://exodius-software.atlassian.net/wiki/external/YjYzNGY0OTA4NDI5NGJiYTgyOTMzNWE1NTYwMmIwYzQ)** · **[Live example](https://exodius-software.atlassian.net/wiki/external/N2ZjM2FlMmQ5MzE1NGRjOGE3ZmI5ZTg0MmRjNzcwZTM)** (the step catalog of the bookshop example)
 
-StepDoc turns your Cucumber step definitions into a searchable catalog, and checks
-that every step is documented.
+StepDoc is a Maven plugin that generates the documentation of your Cucumber step definitions in Java:
+find the step that already exists instead of writing it again, and fail the build when one is
+undocumented or unused.
+
+![StepDoc HTML catalog of a bookshop project: a search box above a table of Cucumber steps, each with its keyword, description, parameters with example values, number of uses and source line](docs/images/catalog.png)
 
 New here? The [user guide](docs/user-guide.md) covers everything, step by step.
 
